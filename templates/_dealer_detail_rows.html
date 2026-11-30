@@ -22,8 +22,8 @@
         <div class="mobile-section-label">Achievement</div>
         <div class="mobile-grid-3">
           <div class="mobile-metric"><div class="mobile-metric-label">Device</div><button type="button" class="mobile-metric-value dealer-device-link" data-bp="{{ d.bp|e }}" data-dealer="{{ d.dealer|e }}" data-items='{{ d.device_items|tojson }}'>{{ d.device|rupiah_short }}</button></div>
-          <div class="mobile-metric"><div class="mobile-metric-label">MacBook</div><div class="mobile-metric-value">{{ d.macbook|rupiah_short }}</div></div>
-          <div class="mobile-metric"><div class="mobile-metric-label">ACC</div><div class="mobile-metric-value">{{ d.acc|rupiah_short }}</div></div>
+          <div class="mobile-metric"><div class="mobile-metric-label">MacBook</div>{% if d.macbook %}<button type="button" class="mobile-metric-value dealer-cat-link" data-cat="macbook" data-label="MacBook" data-bp="{{ d.bp|e }}" data-dealer="{{ d.dealer|e }}" data-salesman="{{ d.salesman|e }}" data-depo="{{ d.depo|e }}">{{ d.macbook|rupiah_short }}</button>{% else %}<div class="mobile-metric-value">{{ d.macbook|rupiah_short }}</div>{% endif %}</div>
+          <div class="mobile-metric"><div class="mobile-metric-label">ACC</div>{% if d.acc %}<button type="button" class="mobile-metric-value dealer-cat-link" data-cat="acc" data-label="ACC" data-bp="{{ d.bp|e }}" data-dealer="{{ d.dealer|e }}" data-salesman="{{ d.salesman|e }}" data-depo="{{ d.depo|e }}">{{ d.acc|rupiah_short }}</button>{% else %}<div class="mobile-metric-value">{{ d.acc|rupiah_short }}</div>{% endif %}</div>
         </div>
 
         <button type="button" class="sales-total dealer-total-link"
@@ -66,8 +66,8 @@
           </td>
 
           <td class="number"><button type="button" class="dealer-device-link" data-bp="{{ d.bp|e }}" data-dealer="{{ d.dealer|e }}" data-items='{{ d.device_items|tojson }}'>{{ d.device|rupiah_short }}</button></td>
-          <td class="number">{{ d.macbook|rupiah_short }}</td>
-          <td class="number">{{ d.acc|rupiah_short }}</td>
+          <td class="number">{% if d.macbook %}<button type="button" class="dealer-cat-link" data-cat="macbook" data-label="MacBook" data-bp="{{ d.bp|e }}" data-dealer="{{ d.dealer|e }}" data-salesman="{{ d.salesman|e }}" data-depo="{{ d.depo|e }}">{{ d.macbook|rupiah_short }}</button>{% else %}{{ d.macbook|rupiah_short }}{% endif %}</td>
+          <td class="number">{% if d.acc %}<button type="button" class="dealer-cat-link" data-cat="acc" data-label="ACC" data-bp="{{ d.bp|e }}" data-dealer="{{ d.dealer|e }}" data-salesman="{{ d.salesman|e }}" data-depo="{{ d.depo|e }}">{{ d.acc|rupiah_short }}</button>{% else %}{{ d.acc|rupiah_short }}{% endif %}</td>
           <td class="number"><button type="button" class="dealer-total-link"
             data-bp="{{ d.bp|e }}" data-dealer="{{ d.dealer|e }}" data-salesman="{{ d.salesman|e }}" data-depo="{{ d.depo|e }}"
             data-device-target="{{ d.device_target }}" data-device-ach="{{ d.device }}"

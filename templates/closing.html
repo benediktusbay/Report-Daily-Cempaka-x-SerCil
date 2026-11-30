@@ -32,9 +32,9 @@
 .cl-bar{height:6px;border-radius:999px;background:#e2e8f0;margin-top:10px;overflow:hidden}.cl-kpi.main .cl-bar{background:rgba(255,255,255,.2)}.cl-bar i{display:block;height:100%;border-radius:999px;background:var(--blue)}.cl-bar i.full{background:#22c55e}
 /* Tables */
 .cl-wrap{overflow-x:auto}.cl-table{width:100%;border-collapse:collapse;font-size:13px}
-.cl-table th{background:var(--soft);color:#52647e;font-size:11px;text-transform:uppercase;letter-spacing:.03em;padding:10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+.cl-table th{background:var(--soft);color:#52647e;font-size:11px;text-transform:uppercase;letter-spacing:.03em;padding:10px;text-align:center;white-space:nowrap;border-bottom:1px solid var(--line)}
+.cl-table td{padding:11px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;vertical-align:top}
 .cl-table th:first-child,.cl-table td:first-child{text-align:left}
-.cl-table td{padding:11px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;vertical-align:top}
 .cl-table td.wrap{white-space:normal;text-align:left;min-width:200px}
 .cl-table tr.grp td{background:#f1f5f9;font-weight:800}.cl-table tr.tot td{background:var(--ink);color:#fff;font-weight:900;border-bottom:0}
 .cl-table tr.click{cursor:pointer}.cl-table tr.click:hover td{background:#f8fbff}
@@ -45,6 +45,7 @@
 .cl-pct{display:inline-block;min-width:58px;border-radius:7px;padding:2px 7px;font-weight:900}.cl-pct.up{background:var(--good-bg)}.cl-pct.down{background:var(--bad-bg)}
 .cl-dealer{border:0;background:none;padding:0;font:inherit;font-weight:800;color:var(--blue);cursor:pointer;text-align:left;text-decoration:underline;text-underline-offset:3px}
 .cl-dim{color:var(--muted);font-size:12px}
+.cl-so{font-variant-numeric:tabular-nums;color:#334155}.cl-rep{visibility:hidden}
 /* Salesman sections */
 .cl-sec{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden}
 .cl-sec>summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:12px 14px;background:#fff}
@@ -59,7 +60,7 @@
 /* Modal */
 .cl-modal{position:fixed;inset:0;background:rgba(11,37,69,.56);display:none;place-items:center;z-index:100;padding:14px}.cl-modal.open{display:grid}
 .cl-dialog{background:#fff;border-radius:16px;width:min(980px,100%);max-height:92vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 55px rgba(0,0,0,.25)}.cl-dialog.wide{width:min(1200px,100%)}
-.cl-mhead{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px}.cl-mhead h2{margin:0;font-size:19px;color:var(--ink)}.cl-mhead p{margin:4px 0 0;color:var(--muted);font-size:13px}
+.cl-h1-gap{margin-bottom:14px}.cl-mhead{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px}.cl-mhead h2{margin:0;font-size:19px;color:var(--ink)}.cl-mhead p{margin:4px 0 0;color:var(--muted);font-size:13px}
 .cl-close{border:0;background:#f1f5f9;border-radius:8px;padding:4px 11px;cursor:pointer;font-size:20px;height:36px}
 .cl-mbody{overflow:auto;padding:14px 18px}
 .cl-boxes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}.cl-box{border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:12px;color:var(--muted)}.cl-box b{display:block;font-size:16px;color:var(--ink);margin-top:3px}.cl-box.hl{border-color:var(--blue);background:#eff6ff}.cl-box.hl b{color:var(--blue)}
@@ -73,13 +74,12 @@
  .cl-stack tr{border-bottom:1px solid var(--line);padding:6px 0}.cl-stack td{border:0;padding:4px 10px;display:flex;justify-content:space-between;gap:12px;text-align:right;white-space:normal}
  .cl-stack td::before{content:attr(data-label);color:var(--muted);font-size:12px;font-weight:700;text-align:left}
  .cl-stack td:first-child{text-align:left;padding-top:8px}.cl-stack td:first-child::before{content:none}
- .cl-stack td.wrap{min-width:0}.cl-stack tr.tot td::before{color:#cbd5e1}
+ .cl-stack td.wrap{min-width:0}.cl-rep{visibility:visible}.cl-stack tr.tot td::before{color:#cbd5e1}
 }
 </style>{% endblock %}
 {% block body %}
 <div class="cl">
-<h1>Closing Achievement</h1>
-<p class="cl-sub">Estimasi akhir bulan Rafhyski, Zefanya, dan Ikmah = Billing dashboard + SO yang sudah ada DO tapi belum billing. Depo ikut dealer, dari plant mana pun order-nya.</p>
+<h1 class="cl-h1-gap">Closing Achievement</h1>
 
 {# ---------- Status + upload ---------- #}
 <div class="cl-card">
@@ -158,7 +158,7 @@
 {# Dealer detail #}
 <div id="dealerModal" class="cl-modal" role="dialog" aria-modal="true" aria-labelledby="dealerTitle"><div class="cl-dialog">
  <div class="cl-mhead"><div><h2 id="dealerTitle"></h2><p id="dealerSub"></p></div><button type="button" class="cl-close" data-close aria-label="Tutup">×</button></div>
- <div class="cl-mbody"><div class="cl-boxes" id="dealerBoxes"></div><div class="cl-wrap"><table class="cl-table cl-stack" id="dealerTable"><thead><tr><th>Produk</th><th>Tgl Order</th><th>Unit</th><th>Non-PPN</th><th>Dengan PPN</th></tr></thead><tbody></tbody></table></div></div>
+ <div class="cl-mbody"><div class="cl-boxes" id="dealerBoxes"></div><div class="cl-wrap"><table class="cl-table cl-stack" id="dealerTable"><thead><tr><th>Produk</th><th>No SO</th><th>No DO</th><th>Tgl Order</th><th>Unit</th><th>Non-PPN</th><th>Dengan PPN</th></tr></thead><tbody></tbody></table></div></div>
 </div></div>
 
 {# Baris SO mentah (pemeriksaan) #}
@@ -218,14 +218,40 @@ function dealerRows(bucket,ownerKey,owner){
 const itemText=items=>items.map(m=>`${esc(m.model)} <b>${qty(m.qty)}</b>${catTag(m)}`).join(' · ');
 const dealerBtn=d=>`<button type="button" class="cl-dealer" data-bp="${esc(d.bp)}">${esc(d.dealer)}</button>`;
 
+/* No SO / No DO per dealer, dari baris SO mentah (D.detail) */
+const bpKey=v=>String(v??'').trim().replace(/\.0$/,'').replace(/^0+/,'');
+const nameKey=v=>String(v??'').trim().toLowerCase();
+const rowDate=r=>r.order_date||r.so_date||r.doc_date||r.date||'';
+function soGroups(d,bucket,salesman){
+ const rows=(D.detail[bucket]||[]).filter(r=>inCat(r)
+  &&(r.bp!=null&&r.bp!==''?bpKey(r.bp)===bpKey(d.bp):nameKey(r.dealer)===nameKey(d.dealer))
+  &&(!salesman||!r.salesman||nameKey(r.salesman)===nameKey(salesman)));
+ const map=new Map();
+ rows.forEach(r=>{const k=String(r.normalized_so||r.so||'').trim()||'(tanpa SO)';
+  let g=map.get(k);if(!g){g={so:String(r.so||k).replace(/\.0$/,''),dos:new Set(),dates:new Set(),items:new Map(),qty:0,nett:0,ppn:0};map.set(k,g)}
+  String(r.do??'').split(/[,;]/).map(x=>x.trim().replace(/\.0$/,'')).filter(x=>x&&x!=='-').forEach(x=>g.dos.add(x));
+  if(rowDate(r))g.dates.add(String(rowDate(r)).slice(0,10));
+  const model=r.model||r.description||'–';const it=g.items.get(model)||{model,category:r.category,qty:0};it.qty+=num(r.qty);g.items.set(model,it);
+  g.qty+=num(r.qty);g.nett+=num(r.nett);g.ppn+=num(r.nett_ppn)});
+ return [...map.values()].sort((a,b)=>a.so.localeCompare(b.so));
+}
+const soDoText=g=>`<span class="cl-so">${esc(g.so)}</span>`;
+const doText=g=>g.dos.size?`<span class="cl-so">${[...g.dos].sort().map(esc).join(', ')}</span>`:'–';
+const groupItems=g=>[...g.items.values()].map(m=>`${esc(m.model)} <b>${qty(m.qty)}</b>${catTag(m)}`).join(' · ');
+
 function sections(){
  const box=document.getElementById('sections');
  const rows=D.salesman_view.rows.filter(r=>r.kind==='salesman');
  box.innerHTML=rows.map(r=>{const list=dealerRows('do','owner',r.key);const v=r.values[cat];
   const unit=list.reduce((s,x)=>s+x.unit,0),nett=list.reduce((s,x)=>s+x.nett,0),ppn=list.reduce((s,x)=>s+x.ppn,0);
-  const body=list.length?`<div class="cl-wrap"><table class="cl-table cl-stack"><thead><tr><th>Dealer</th><th>Tgl Order</th><th style="text-align:left">Item</th><th>Unit</th><th>Non-PPN</th><th>Dengan PPN</th></tr></thead><tbody>${
-   list.map(x=>`<tr>${td('',dealerBtn(x.d))}${td('Tgl Order',days(x.dates))}${td('Item',itemText(x.items),'wrap')}${td('Unit',qty(x.unit))}${td('Non-PPN',rp(x.nett))}${td('Dengan PPN',rp(x.ppn))}</tr>`).join('')
-  }</tbody><tfoot><tr>${td('','Total '+list.length+' dealer')}${td('Tgl Order','')}${td('Item','','wrap')}${td('Unit',qty(unit))}${td('Non-PPN',rp(nett))}${td('Dengan PPN',rp(ppn))}</tr></tfoot></table></div>`:'<div class="cl-empty">Tidak ada DO belum billing untuk kategori ini.</div>';
+  const dealerLines=x=>{const groups=soGroups(x.d,'pending',r.salesman);
+   if(!groups.length)return `<tr>${td('',dealerBtn(x.d))}${td('No SO','–')}${td('No DO','–')}${td('Tgl Order',days(x.dates))}${td('Item',itemText(x.items),'wrap')}${td('Unit',qty(x.unit))}${td('Non-PPN',rp(x.nett))}${td('Dengan PPN',rp(x.ppn))}</tr>`;
+   return groups.map((g,i)=>{const date=g.dates.size?days([...g.dates]):(i===0?days(x.dates):'–');
+    const name=i===0?dealerBtn(x.d):`<span class="cl-rep">${dealerBtn(x.d)}</span>`;
+    return `<tr>${td('',name)}${td('No SO',soDoText(g))}${td('No DO',doText(g))}${td('Tgl Order',date)}${td('Item',groupItems(g),'wrap')}${td('Unit',qty(g.qty))}${td('Non-PPN',rp(g.nett))}${td('Dengan PPN',rp(g.ppn))}</tr>`}).join('')};
+  const body=list.length?`<div class="cl-wrap"><table class="cl-table cl-stack"><thead><tr><th>Dealer</th><th>No SO</th><th>No DO</th><th>Tgl Order</th><th>Item</th><th>Unit</th><th>Non-PPN</th><th>Dengan PPN</th></tr></thead><tbody>${
+   list.map(dealerLines).join('')
+  }</tbody><tfoot><tr>${td('','Total '+list.length+' dealer')}${td('No SO','')}${td('No DO','')}${td('Tgl Order','')}${td('Item','','wrap')}${td('Unit',qty(unit))}${td('Non-PPN',rp(nett))}${td('Dengan PPN',rp(ppn))}</tr></tfoot></table></div>`:'<div class="cl-empty">Tidak ada DO belum billing untuk kategori ini.</div>';
   return `<details class="cl-sec" id="sec-${esc(r.key)}"><summary><span class="cl-name">${esc(r.salesman)}</span><span class="cl-depo">${esc(r.depot)}</span>
    <span class="cl-sec-meta">${list.length} dealer · ${qty(unit)} unit · <b>${rp(nett)}</b> · Est. <b class="${v.pct==null?'':tone(v.gap)}">${pct(v.pct)}</b></span></summary>${body}</details>`}).join('')||'<div class="cl-empty">Belum ada data.</div>';
 }
@@ -234,7 +260,7 @@ function noDo(){
  const list=dealerRows('no_do');
  const owner=x=>{const k=(x.d.no_do_owner||x.d.owner||'').split('|');return `${esc((k[0]||'').split(' ')[0])}<span class="cl-depo">${esc(k[1]||'')}</span>`};
  const nett=list.reduce((s,x)=>s+x.nett,0),ppn=list.reduce((s,x)=>s+x.ppn,0),unit=list.reduce((s,x)=>s+x.unit,0);
- document.getElementById('noDo').innerHTML=list.length?`<div class="cl-wrap"><table class="cl-table cl-stack"><thead><tr><th>Dealer</th><th>Salesman</th><th>Tgl Order</th><th style="text-align:left">Item</th><th>Unit</th><th>Non-PPN</th><th>Dengan PPN</th></tr></thead><tbody>${
+ document.getElementById('noDo').innerHTML=list.length?`<div class="cl-wrap"><table class="cl-table cl-stack"><thead><tr><th>Dealer</th><th>Salesman</th><th>Tgl Order</th><th>Item</th><th>Unit</th><th>Non-PPN</th><th>Dengan PPN</th></tr></thead><tbody>${
   list.map(x=>`<tr>${td('',dealerBtn(x.d))}${td('Salesman',owner(x))}${td('Tgl Order',days(x.dates))}${td('Item',itemText(x.items),'wrap')}${td('Unit',qty(x.unit))}${td('Non-PPN',rp(x.nett))}${td('Dengan PPN',rp(x.ppn))}</tr>`).join('')
  }</tbody><tfoot><tr>${td('','Total')}${td('Salesman','')}${td('Tgl Order','')}${td('Item','','wrap')}${td('Unit',qty(unit))}${td('Non-PPN',rp(nett))}${td('Dengan PPN',rp(ppn))}</tr></tfoot></table></div>`:'<div class="cl-empty">Tidak ada SO tanpa DO untuk kategori ini.</div>';
 }
@@ -256,12 +282,16 @@ function openDealer(bp){
  const est=sum(bill,'nett')+sum(dor,'nett'),estP=sum(bill,'ppn')+sum(dor,'ppn');
  const box=(lbl,n,p,hl)=>`<div class="cl-box${hl?' hl':''}">${lbl}<b>${rp(n)}</b>Dengan PPN ${rp(p)}</div>`;
  document.getElementById('dealerBoxes').innerHTML=box('Billing s/d '+dashDate,sum(bill,'nett'),sum(bill,'ppn'))+box('DO belum billing',sum(dor,'nett'),sum(dor,'ppn'))+box('Estimasi closing',est,estP,true);
- const line=(m,showDate)=>`<tr>${td('',esc(m.model)+catTag(m))}${td('Tgl Order',showDate?days(m.dates):'')}${td('Unit',qty(m.qty))}${td('Non-PPN',rp(m.nett))}${td('Dengan PPN',rp(m.ppn))}</tr>`;
- const part=(title,list,showDate,extra)=>list.length?`<tr class="sub"><td colspan="5">${title} — ${qty(sum(list,'qty'))} unit · ${rp(sum(list,'nett'))}${extra||''}</td></tr>`+list.map(m=>line(m,showDate)).join(''):'';
- let html=part('Billing s/d '+dashDate,bill,false)+part('DO belum billing',dor,true);
- html+=`<tr class="tot">${td('','Estimasi closing')}${td('Tgl Order','')}${td('Unit',qty(sum(bill,'qty')+sum(dor,'qty')))}${td('Non-PPN',rp(est))}${td('Dengan PPN',rp(estP))}</tr>`;
- if(nod.length)html+=part('SO belum ada DO',nod,true,' (tidak dihitung)').replace(/<tr>/g,'<tr class="muted">');
- if(!bill.length&&!dor.length&&!nod.length)html='<tr><td colspan="5" class="cl-empty">Tidak ada data untuk kategori ini.</td></tr>';
+ const line=(m,showDate)=>`<tr>${td('',esc(m.model)+catTag(m))}${td('No SO','–')}${td('No DO','–')}${td('Tgl Order',showDate?days(m.dates):'')}${td('Unit',qty(m.qty))}${td('Non-PPN',rp(m.nett))}${td('Dengan PPN',rp(m.ppn))}</tr>`;
+ const soLines=(bucket,list)=>{const groups=soGroups(d,bucket);if(!groups.length)return list.map(m=>line(m,true)).join('');
+  return groups.map(g=>{const date=g.dates.size?days([...g.dates]):'–';
+   return `<tr>${td('',groupItems(g))}${td('No SO',soDoText(g))}${td('No DO',doText(g))}${td('Tgl Order',date)}${td('Unit',qty(g.qty))}${td('Non-PPN',rp(g.nett))}${td('Dengan PPN',rp(g.ppn))}</tr>`}).join('')};
+ const head=(title,list,extra)=>`<tr class="sub"><td colspan="7">${title} — ${qty(sum(list,'qty'))} unit · ${rp(sum(list,'nett'))}${extra||''}</td></tr>`;
+ let html=(bill.length?head('Billing s/d '+dashDate,bill)+bill.map(m=>line(m,false)).join(''):'')
+  +(dor.length?head('DO belum billing',dor)+soLines('pending',dor):'');
+ html+=`<tr class="tot">${td('','Estimasi closing')}${td('No SO','')}${td('No DO','')}${td('Tgl Order','')}${td('Unit',qty(sum(bill,'qty')+sum(dor,'qty')))}${td('Non-PPN',rp(est))}${td('Dengan PPN',rp(estP))}</tr>`;
+ if(nod.length)html+=(head('SO belum ada DO',nod,' (tidak dihitung)')+soLines('no_do',nod)).replace(/<tr>/g,'<tr class="muted">');
+ if(!bill.length&&!dor.length&&!nod.length)html='<tr><td colspan="7" class="cl-empty">Tidak ada data untuk kategori ini.</td></tr>';
  document.querySelector('#dealerTable tbody').innerHTML=html;
  openModal('dealerModal');
 }

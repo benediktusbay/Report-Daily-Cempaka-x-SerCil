@@ -2867,6 +2867,46 @@ def dashboard_dealers():
     )
 
 
+def _category_items_list(items):
+    """Ubah dict item MacBook/ACC jadi list urut nilai terbesar (tanggal jadi list ISO)."""
+    return sorted(
+        ({'type': it['type'], 'qty': it['qty'], 'value': it['value'],
+          'dates': sorted(it.get('dates') or ())} for it in items.values()),
+        key=lambda item: (-item['value'], item['type'].lower()),
+    )
+
+
+@app.route('/dashboard/dealer-items')
+def dashboard_dealer_items():
+    """Rincian item MacBook / ACC satu dealer, dimuat saat angka di tabel diklik."""
+    cat = request.args.get('cat', '').lower()
+    field = {'macbook': 'macbook_items', 'acc': 'acc_items'}.get(cat)
+    if not field:
+        return jsonify(error='Kategori tidak dikenal'), 400
+    token = request.args.get('token', '')
+    rows = _load_dealer_detail(token)
+    if rows is None:
+        rows = _dashboard_context()['dealer_detail']
+        token = _store_dealer_detail(rows)
+
+    bp = str(request.args.get('bp', '')).strip()
+    salesman = str(request.args.get('salesman', '')).strip().lower()
+    depo = str(request.args.get('depo', '')).strip().lower()
+    matches = [d for d in rows if str(d.get('bp') or '').strip() == bp]
+    if salesman:
+        matches = [d for d in matches if str(d.get('salesman') or '').strip().lower() == salesman] or matches
+    if depo and len(matches) > 1:
+        def depo_label(d):
+            v = str(d.get('depo') or '').strip()
+            return ('tanpa depo' if v == 'Unmapped' else v).lower()
+        matches = [d for d in matches if depo_label(d) == depo] or matches
+    if not matches:
+        return jsonify(token=token, items=[], dealer='', bp=bp)
+    d = matches[0]
+    return jsonify(token=token, items=d.get(field) or [], dealer=d.get('dealer') or '',
+                   bp=d.get('bp') or bp, salesman=d.get('salesman') or '', depo=d.get('depo') or '')
+
+
 # Kolom Billing yang benar-benar dipakai dashboard (hemat transfer Neon).
 DASHBOARD_BILLING_COLUMNS = (
     Billing.billing_date, Billing.salesman, Billing.sold_to_code, Billing.sold_to_name,
@@ -3104,7 +3144,7 @@ def _dashboard_context_uncached():
         dealer[key] = {
             'salesman': t.salesman, 'depo': t.depo, 'bp': bp, 'dealer': t.dealer,
             'Device': 0.0, 'Macbook': 0.0, 'ACC': 0.0, 'skus': set(), 'last_date': None,
-            'device_items': {},
+            'device_items': {}, 'macbook_items': {}, 'acc_items': {},
             'device_target': float(t.device_target or 0), 'macbook_target': float(t.macbook_target or 0),
             'acc_target': float(t.acc_target or 0), 'bo_target': int(t.bo_target or 0), 'qvo_target': int(t.qvo_target or 0),
             'is_target': True, 'has_target_allocation': True
@@ -3142,7 +3182,7 @@ def _dashboard_context_uncached():
         d = dealer.setdefault(dealer_key, {
             'salesman': owner, 'depo': depo, 'bp': bp, 'dealer': dealer_name,
             'Device': 0.0, 'Macbook': 0.0, 'ACC': 0.0, 'skus': set(), 'last_date': None,
-            'device_items': {},
+            'device_items': {}, 'macbook_items': {}, 'acc_items': {},
             'device_target': float(allocated_target.device_target or 0) if allocated_target else 0,
             'macbook_target': float(allocated_target.macbook_target or 0) if allocated_target else 0,
             'acc_target': float(allocated_target.acc_target or 0) if allocated_target else 0,
@@ -3160,6 +3200,17 @@ def _dashboard_context_uncached():
             })
             item['qty'] += float(r.quantity or 0)
             item['value'] += float(r.nett_amount or 0)
+        elif r.category in ('Macbook', 'ACC'):
+            # Rincian item MacBook/ACC untuk pop-up di Dealer Achievement Detail.
+            bucket = d['macbook_items' if r.category == 'Macbook' else 'acc_items']
+            item_name = normalize_text(r.article) or '(Tanpa deskripsi)'
+            item = bucket.setdefault(item_name, {
+                'type': item_name, 'qty': 0.0, 'value': 0.0, 'dates': set(),
+            })
+            item['qty'] += float(r.quantity or 0)
+            item['value'] += float(r.nett_amount or 0)
+            if r.billing_date:
+                item['dates'].add(r.billing_date.isoformat())
         # Recalculate SKU from Article Description on every dashboard load.
         # KPI SKU includes Device + Macbook + ACC. Historical stored sku_key
         # values are intentionally ignored so the latest normalization rule
@@ -3212,6 +3263,8 @@ def _dashboard_context_uncached():
                 d['device_items'].values(),
                 key=lambda item: (-item['value'], item['type'].lower()),
             ),
+            'macbook_items': _category_items_list(d['macbook_items']),
+            'acc_items': _category_items_list(d['acc_items']),
             'is_target': d['is_target'], 'has_target_allocation': d['has_target_allocation']
         })
 
