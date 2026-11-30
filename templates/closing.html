@@ -48,6 +48,10 @@
 .cl-so{font-variant-numeric:tabular-nums;color:#334155}
 .cl-table tr.dl td{background:#f8fafc;font-weight:700;border-top:1px solid #dbe3ee}
 .cl-table tr.soline td:first-child{padding-left:28px;color:#334155;font-variant-numeric:tabular-nums}
+.cl-nodo-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.cl-nodo-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}.cl-nodo-tools label{font-weight:700;color:var(--muted)}
+.cl-nodo-tools select{border:1px solid #cbd5e1;border-radius:8px;padding:7px 9px;font:inherit;font-size:13px;background:#fff}
+.cl-wa{border:0;border-radius:9px;background:#16884b;color:#fff;padding:8px 14px;font-weight:800;cursor:pointer;font-size:13px}.cl-wa:hover{background:#10733e}.cl-wa.done{background:#0f766e}
 .cl-sohint{font-size:11px;font-weight:700;color:var(--muted)}.cl-rep{visibility:hidden}
 /* Salesman sections */
 .cl-sec{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden}
@@ -138,8 +142,9 @@
 </div>
 
 <div class="cl-card">
- <h2 class="cl-h2">SO Belum Ada DO <span class="cl-dim">(tidak dihitung)</span></h2>
- <p class="cl-note">Masih SO saja, belum ada DO. Tidak masuk Est. Closing sampai DO-nya terbit — perlu follow up.</p>
+ <div class="cl-nodo-head"><div><h2 class="cl-h2">SO Belum Ada DO <span class="cl-dim">(tidak dihitung)</span></h2>
+ <p class="cl-note">Masih SO saja, belum ada DO. Tidak masuk Est. Closing sampai DO-nya terbit — perlu follow up.</p></div>
+ <div class="cl-nodo-tools"><label for="noDoDate">Tgl order</label><select id="noDoDate"></select><button type="button" id="noDoCopy" class="cl-wa">Salin untuk WhatsApp</button></div></div>
  <div id="noDo"></div>
 </div>
 
@@ -242,7 +247,8 @@ function soGroups(d,bucket,salesman){
   g.qty+=num(r.qty);g.nett+=num(r.nett);g.ppn+=num(r.nett_ppn)});
  return [...map.values()].sort((a,b)=>a.so.localeCompare(b.so));
 }
-const soDoText=g=>`<span class="cl-so">${esc(g.so)}</span>`;
+const soNo=v=>{const t=String(v||'').trim();return /^\d{1,9}$/.test(t)?t.padStart(10,'0'):t};
+const soDoText=g=>`<span class="cl-so">${esc(soNo(g.so))}</span>`;
 const doText=g=>g.dos.size?`<span class="cl-so">${[...g.dos].sort().map(esc).join(', ')}</span>`:'–';
 const groupItems=g=>[...g.items.values()].map(m=>`${esc(m.model)} <b>${qty(m.qty)}</b>${catTag(m)}`).join(' · ');
 
@@ -263,18 +269,61 @@ function sections(){
    <span class="cl-sec-meta">${list.length} dealer · ${qty(unit)} unit · <b>${rp(nett)}</b> · Est. <b class="${v.pct==null?'':tone(v.gap)}">${pct(v.pct)}</b></span></summary>${body}</details>`}).join('')||'<div class="cl-empty">Belum ada data.</div>';
 }
 
-function noDo(){
+const MONTHS_FULL=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const dayFull=iso=>{const p=String(iso||'').split('-');return p.length===3?(+p[2])+' '+MONTHS[+p[1]-1]+' '+p[0]:iso};
+let noDoDate=null;
+function noDoData(){
  const list=dealerRows('no_do');
- const owner=x=>{const k=(x.d.no_do_owner||x.d.owner||'').split('|');return `${esc((k[0]||'').split(' ')[0])}<span class="cl-depo">${esc(k[1]||'')}</span>`};
- const nett=list.reduce((s,x)=>s+x.nett,0),ppn=list.reduce((s,x)=>s+x.ppn,0),unit=list.reduce((s,x)=>s+x.unit,0);
- let soCount=0;
- const block=x=>{const groups=soGroups(x.d,'no_do').sort((a,b)=>([...a.dates].sort()[0]||'').localeCompare([...b.dates].sort()[0]||'')||a.so.localeCompare(b.so));
-  soCount+=groups.length;
-  const head=`<tr class="dl">${td('',dealerBtn(x.d))}${td('Salesman',owner(x))}${td('Tgl Order',groups.length?`<span class="cl-sohint">${groups.length} SO</span>`:days(x.dates))}${td('Item',groups.length?'':itemText(x.items),'wrap')}${td('Unit',qty(x.unit))}${td('Non-PPN',rp(x.nett))}${td('Dengan PPN',rp(x.ppn))}</tr>`;
-  return head+groups.map(g=>`<tr class="soline">${td('','SO '+soDoText(g))}${td('Salesman','')}${td('Tgl Order',g.dates.size?days([...g.dates]):'–')}${td('Item',groupItems(g),'wrap')}${td('Unit',qty(g.qty))}${td('Non-PPN',rp(g.nett))}${td('Dengan PPN',rp(g.ppn))}</tr>`).join('')};
- const rows=list.map(block).join('');
- document.getElementById('noDo').innerHTML=list.length?`<div class="cl-wrap"><table class="cl-table cl-stack"><thead><tr><th>Dealer / No SO</th><th>Salesman</th><th>Tgl Order</th><th>Item</th><th>Unit</th><th>Non-PPN</th><th>Dengan PPN</th></tr></thead><tbody>${rows}</tbody><tfoot><tr>${td('',`Total ${list.length} dealer · ${soCount} SO`)}${td('Salesman','')}${td('Tgl Order','')}${td('Item','','wrap')}${td('Unit',qty(unit))}${td('Non-PPN',rp(nett))}${td('Dengan PPN',rp(ppn))}</tr></tfoot></table></div>`:'<div class="cl-empty">Tidak ada SO tanpa DO untuk kategori ini.</div>';
+ const sel=noDoDate||'all';
+ return list.map(x=>{
+  let groups=soGroups(x.d,'no_do');
+  if(sel!=='all')groups=groups.filter(g=>g.dates.has(sel));
+  groups.sort((a,b)=>([...a.dates].sort()[0]||'').localeCompare([...b.dates].sort()[0]||'')||a.so.localeCompare(b.so));
+  const sum=f=>groups.reduce((s,g)=>s+g[f],0);
+  const fallback=!soGroups(x.d,'no_do').length;
+  return {x,groups,fallback,qty:fallback?x.unit:sum('qty'),nett:fallback?x.nett:sum('nett'),ppn:fallback?x.ppn:sum('ppn')};
+ }).filter(r=>r.groups.length||(r.fallback&&sel==='all')).sort((a,b)=>b.nett-a.nett);
 }
+function noDoDates(){
+ return [...new Set((D.detail.no_do||[]).filter(inCat).map(r=>String(rowDate(r)).slice(0,10)).filter(Boolean))].sort().reverse();
+}
+const ownerName=x=>((x.d.no_do_owner||x.d.owner||'').split('|')[0]||'').split(' ')[0];
+function noDo(){
+ const dates=noDoDates();
+ if(noDoDate!=='all'&&!dates.includes(noDoDate))noDoDate=dates[0]||'all';
+ const selEl=document.getElementById('noDoDate');
+ if(selEl)selEl.innerHTML='<option value="all">Semua tanggal</option>'+dates.map(d=>`<option value="${d}"${d===noDoDate?' selected':''}>${esc(dayFull(d))}</option>`).join('');
+ if(selEl&&noDoDate==='all')selEl.value='all';
+ const data=noDoData();
+ const owner=x=>{const k=(x.d.no_do_owner||x.d.owner||'').split('|');return `${esc((k[0]||'').split(' ')[0])}<span class="cl-depo">${esc(k[1]||'')}</span>`};
+ let soCount=0,unit=0,nett=0,ppn=0;
+ const rows=data.map(r=>{const x=r.x;unit+=r.qty;nett+=r.nett;ppn+=r.ppn;soCount+=r.groups.length;
+  const head=`<tr class="dl">${td('',dealerBtn(x.d))}${td('Salesman',owner(x))}${td('Tgl Order',r.groups.length?`<span class="cl-sohint">${r.groups.length} SO</span>`:days(x.dates))}${td('Item',r.groups.length?'':itemText(x.items),'wrap')}${td('Unit',qty(r.qty))}${td('Non-PPN',rp(r.nett))}${td('Dengan PPN',rp(r.ppn))}</tr>`;
+  return head+r.groups.map(g=>`<tr class="soline">${td('','SO '+soDoText(g))}${td('Salesman','')}${td('Tgl Order',g.dates.size?days([...g.dates]):'–')}${td('Item',groupItems(g),'wrap')}${td('Unit',qty(g.qty))}${td('Non-PPN',rp(g.nett))}${td('Dengan PPN',rp(g.ppn))}</tr>`).join('')}).join('');
+ document.getElementById('noDo').innerHTML=data.length?`<div class="cl-wrap"><table class="cl-table cl-stack"><thead><tr><th>Dealer / No SO</th><th>Salesman</th><th>Tgl Order</th><th>Item</th><th>Unit</th><th>Non-PPN</th><th>Dengan PPN</th></tr></thead><tbody>${rows}</tbody><tfoot><tr>${td('',`Total ${data.length} dealer · ${soCount} SO`)}${td('Salesman','')}${td('Tgl Order','')}${td('Item','','wrap')}${td('Unit',qty(unit))}${td('Non-PPN',rp(nett))}${td('Dengan PPN',rp(ppn))}</tr></tfoot></table></div>`:'<div class="cl-empty">Tidak ada SO tanpa DO untuk kategori/tanggal ini.</div>';
+}
+function noDoText(){
+ const data=noDoData(),all=(noDoDate||'all')==='all';
+ const itemsPlain=g=>[...g.items.values()].map(m=>`${m.model} ${qty(m.qty)}`).join(' · ');
+ let t=`*SO BELUM ADA DO — ${all?'Semua tanggal':dayFull(noDoDate)}*\nKategori: ${LABEL[cat]} · Nilai Non-PPN\n`;
+ let so=0,unit=0,tot=0;
+ data.forEach((r,i)=>{
+  t+=`\n*${i+1}. ${r.x.d.dealer}* (${ownerName(r.x)})\n`;
+  if(!r.groups.length){t+=`• ${r.x.items.map(m=>m.model+' '+qty(m.qty)).join(' · ')}\n  ${rp(r.nett)}\n`;}
+  r.groups.forEach(g=>{t+=`• SO ${soNo(g.so)}${all&&g.dates.size?' · '+days([...g.dates]):''}\n  ${itemsPlain(g)}\n  ${rp(g.nett)}\n`;});
+  if(r.groups.length>1)t+=`  _Subtotal: ${rp(r.nett)}_\n`;
+  so+=r.groups.length;unit+=r.qty;tot+=r.nett;
+ });
+ t+=`\n━━━━━━━━━━━━\n*TOTAL: ${data.length} dealer · ${so} SO · ${qty(unit)} unit*\n*${rp(tot)}*`;
+ return t;
+}
+document.getElementById('noDoDate')?.addEventListener('change',e=>{noDoDate=e.target.value;noDo()});
+document.getElementById('noDoCopy')?.addEventListener('click',async function(){
+ const text=noDoText();
+ try{if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(text);else throw 0}
+ catch(e){const a=document.createElement('textarea');a.value=text;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}
+ const b=this;b.textContent='✓ Tersalin';b.classList.add('done');setTimeout(()=>{b.textContent='Salin untuk WhatsApp';b.classList.remove('done')},1800);
+});
 
 /* Modal helpers */
 function openModal(id){document.getElementById(id).classList.add('open');document.body.style.overflow='hidden'}
