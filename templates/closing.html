@@ -45,7 +45,10 @@
 .cl-pct{display:inline-block;min-width:58px;border-radius:7px;padding:2px 7px;font-weight:900}.cl-pct.up{background:var(--good-bg)}.cl-pct.down{background:var(--bad-bg)}
 .cl-dealer{border:0;background:none;padding:0;font:inherit;font-weight:800;color:var(--blue);cursor:pointer;text-align:left;text-decoration:underline;text-underline-offset:3px}
 .cl-dim{color:var(--muted);font-size:12px}
-.cl-so{font-variant-numeric:tabular-nums;color:#334155}.cl-rep{visibility:hidden}
+.cl-so{font-variant-numeric:tabular-nums;color:#334155}
+.cl-table tr.dl td{background:#f8fafc;font-weight:700;border-top:1px solid #dbe3ee}
+.cl-table tr.soline td:first-child{padding-left:28px;color:#334155;font-variant-numeric:tabular-nums}
+.cl-sohint{font-size:11px;font-weight:700;color:var(--muted)}.cl-rep{visibility:hidden}
 /* Salesman sections */
 .cl-sec{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden}
 .cl-sec>summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:12px 14px;background:#fff}
@@ -222,6 +225,10 @@ const dealerBtn=d=>`<button type="button" class="cl-dealer" data-bp="${esc(d.bp)
 const bpKey=v=>String(v??'').trim().replace(/\.0$/,'').replace(/^0+/,'');
 const nameKey=v=>String(v??'').trim().toLowerCase();
 const rowDate=r=>r.order_date||r.so_date||r.doc_date||r.date||'';
+const modelName=desc=>{const t=String(desc||'').replace(/\s+/g,' ').trim();
+ let m=t.match(/^(iphone\s+\S+(?:\s+(?:pro|max|plus|mini))*)/i);if(m)return m[1].replace(/^iphone/i,'iPhone');
+ m=t.match(/^(.*?)(?=[\s/]+(?:wi-?fi|cell(?:ular)?|\d+\s?(?:gb|tb))\b)/i);
+ return ((m&&m[1]?m[1]:t).trim().slice(0,48))||'Produk'};
 function soGroups(d,bucket,salesman){
  const rows=(D.detail[bucket]||[]).filter(r=>inCat(r)
   &&(r.bp!=null&&r.bp!==''?bpKey(r.bp)===bpKey(d.bp):nameKey(r.dealer)===nameKey(d.dealer))
@@ -231,7 +238,7 @@ function soGroups(d,bucket,salesman){
   let g=map.get(k);if(!g){g={so:String(r.so||k).replace(/\.0$/,''),dos:new Set(),dates:new Set(),items:new Map(),qty:0,nett:0,ppn:0};map.set(k,g)}
   String(r.do??'').split(/[,;]/).map(x=>x.trim().replace(/\.0$/,'')).filter(x=>x&&x!=='-').forEach(x=>g.dos.add(x));
   if(rowDate(r))g.dates.add(String(rowDate(r)).slice(0,10));
-  const model=r.model||r.description||'–';const it=g.items.get(model)||{model,category:r.category,qty:0};it.qty+=num(r.qty);g.items.set(model,it);
+  const model=r.model||modelName(r.description);const it=g.items.get(model)||{model,category:r.category,qty:0};it.qty+=num(r.qty);g.items.set(model,it);
   g.qty+=num(r.qty);g.nett+=num(r.nett);g.ppn+=num(r.nett_ppn)});
  return [...map.values()].sort((a,b)=>a.so.localeCompare(b.so));
 }
@@ -260,9 +267,13 @@ function noDo(){
  const list=dealerRows('no_do');
  const owner=x=>{const k=(x.d.no_do_owner||x.d.owner||'').split('|');return `${esc((k[0]||'').split(' ')[0])}<span class="cl-depo">${esc(k[1]||'')}</span>`};
  const nett=list.reduce((s,x)=>s+x.nett,0),ppn=list.reduce((s,x)=>s+x.ppn,0),unit=list.reduce((s,x)=>s+x.unit,0);
- document.getElementById('noDo').innerHTML=list.length?`<div class="cl-wrap"><table class="cl-table cl-stack"><thead><tr><th>Dealer</th><th>Salesman</th><th>Tgl Order</th><th>Item</th><th>Unit</th><th>Non-PPN</th><th>Dengan PPN</th></tr></thead><tbody>${
-  list.map(x=>`<tr>${td('',dealerBtn(x.d))}${td('Salesman',owner(x))}${td('Tgl Order',days(x.dates))}${td('Item',itemText(x.items),'wrap')}${td('Unit',qty(x.unit))}${td('Non-PPN',rp(x.nett))}${td('Dengan PPN',rp(x.ppn))}</tr>`).join('')
- }</tbody><tfoot><tr>${td('','Total')}${td('Salesman','')}${td('Tgl Order','')}${td('Item','','wrap')}${td('Unit',qty(unit))}${td('Non-PPN',rp(nett))}${td('Dengan PPN',rp(ppn))}</tr></tfoot></table></div>`:'<div class="cl-empty">Tidak ada SO tanpa DO untuk kategori ini.</div>';
+ let soCount=0;
+ const block=x=>{const groups=soGroups(x.d,'no_do').sort((a,b)=>([...a.dates].sort()[0]||'').localeCompare([...b.dates].sort()[0]||'')||a.so.localeCompare(b.so));
+  soCount+=groups.length;
+  const head=`<tr class="dl">${td('',dealerBtn(x.d))}${td('Salesman',owner(x))}${td('Tgl Order',groups.length?`<span class="cl-sohint">${groups.length} SO</span>`:days(x.dates))}${td('Item',groups.length?'':itemText(x.items),'wrap')}${td('Unit',qty(x.unit))}${td('Non-PPN',rp(x.nett))}${td('Dengan PPN',rp(x.ppn))}</tr>`;
+  return head+groups.map(g=>`<tr class="soline">${td('','SO '+soDoText(g))}${td('Salesman','')}${td('Tgl Order',g.dates.size?days([...g.dates]):'–')}${td('Item',groupItems(g),'wrap')}${td('Unit',qty(g.qty))}${td('Non-PPN',rp(g.nett))}${td('Dengan PPN',rp(g.ppn))}</tr>`).join('')};
+ const rows=list.map(block).join('');
+ document.getElementById('noDo').innerHTML=list.length?`<div class="cl-wrap"><table class="cl-table cl-stack"><thead><tr><th>Dealer / No SO</th><th>Salesman</th><th>Tgl Order</th><th>Item</th><th>Unit</th><th>Non-PPN</th><th>Dengan PPN</th></tr></thead><tbody>${rows}</tbody><tfoot><tr>${td('',`Total ${list.length} dealer · ${soCount} SO`)}${td('Salesman','')}${td('Tgl Order','')}${td('Item','','wrap')}${td('Unit',qty(unit))}${td('Non-PPN',rp(nett))}${td('Dengan PPN',rp(ppn))}</tr></tfoot></table></div>`:'<div class="cl-empty">Tidak ada SO tanpa DO untuk kategori ini.</div>';
 }
 
 /* Modal helpers */
