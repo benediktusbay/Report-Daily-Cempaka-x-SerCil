@@ -1002,6 +1002,18 @@ def sku_from_article(article, item_group):
                 series = re.sub(r'^S(\d+)$', r'\1', series)
                 return f'APP WATCH {series} {watch.group(2)}MM'
 
+        # Varian case AirPods "with Wireless Charging Case" (di SAP terpotong
+        # jadi "...Cas") tidak membuat SKU baru — sama seperti Type di Power BI.
+        # Berlaku umum untuk seri baru, contoh:
+        #   APP AirPods 5 with Wireless Charging Cas -> APP AIRPODS 5
+        #   APP AirPods 5                            -> APP AIRPODS 5
+        cleaned = re.sub(
+            r'\s+WITH\s+WIRELESS\s+CHARGING(?:\s+CAS[E]?)?\b\.?',
+            ' ',
+            cleaned,
+            flags=re.I,
+        )
+
         # Remove known multi-word accessory colour names first.
         for phrase in ACC_COLOR_PHRASES:
             cleaned = re.sub(r'\b' + re.escape(phrase) + r'\b', ' ', cleaned, flags=re.I)
