@@ -56,7 +56,7 @@
 .ta-adv li::before{content:"";position:absolute;left:2px;top:11px;width:7px;height:7px;border-radius:50%;background:#94a3b8}
 .ta-adv li.bad::before{background:var(--bad)}.ta-adv li.mid::before{background:#f59e0b}.ta-adv li.good::before{background:#16a34a}.ta-adv li.info::before{background:var(--blue)}
 .ta-adv b{color:var(--ink)}.ta-adv .act{display:block;color:var(--muted)}
-.ta-tag.bad{background:var(--bad-bg);color:var(--bad)}.ta-tag.gray{background:var(--gray-bg);color:var(--gray)}
+.ta-tag.mid{background:var(--mid-bg);color:var(--mid)}.ta-tag.bad{background:var(--bad-bg);color:var(--bad)}.ta-tag.gray{background:var(--gray-bg);color:var(--gray)}
 .ta-bpsum{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;margin:0 0 10px;color:var(--muted)}.ta-bpsum b{color:var(--ink);font-size:15px}
 .ta-alloc{font-weight:900;color:var(--ink)}
 .ta-warn{background:var(--mid-bg);color:var(--mid);border:1px solid #fde68a;border-radius:10px;padding:10px 14px;font-size:13px;line-height:1.45;margin-bottom:14px}
@@ -94,8 +94,8 @@
   </form>
   <div><b>Format:</b> file Target Breakdown dari ASH apa adanya.
    <ul><li>Dibaca dari sheet <b>Detail</b>: kolom DEPO, BP, Dealer Name, SC NAME, DEVICE TOTAL, ACC TOTAL, MAC TOTAL, TARGET BO, TARGET QVO.</li>
-   <li>Hanya depo Cempaka, Serang, Cilegon. Kolom SC NAME di file ASH tidak dipakai.</li>
-   <li>Nama salesman: ikut Target Master bulan itu; kalau BP belum ada, dari transaksi terakhir salesman area di Billing Detail; dealer yang belum pernah belanja ikut salesman aktif di depo itu (ditandai <i>perkiraan</i>).</li>
+   <li>Hanya depo Cempaka, Serang, Cilegon.</li>
+   <li>Nama salesman: Target Master bulan itu, lalu transaksi terakhir di billing, lalu SC NAME di file ASH. Kalau semua kosong, ikut salesman aktif di depo itu (<i>perkiraan</i>). Kalau beda dengan SC NAME ASH, ditandai <i>SC beda</i>.</li>
    <li>Upload ulang (revisi ASH) mengganti data depo yang sama di bulan itu; depo lain tetap.</li>
    <li>Kalau target sudah fix, upload ke <b>Target Master</b> seperti biasa. Menu ini tidak mengubahnya.</li></ul>
    {% if data and data.uploaded_at %}<p class="ta-note" style="margin-top:10px">Terakhir diupload {{ data.uploaded_by or '' }} · <span id="lastUpload" data-utc="{{ data.uploaded_at }}"></span><br>File: {{ data.files|join(', ') }}</p>
@@ -128,8 +128,8 @@
 </div>
 
 <div class="ta-card">
- <h2 class="ta-h2">Cek BP</h2>
- <p class="ta-note">BP ASH dicocokkan ke billing & Target Master: depo, nama dealer, salesman terakhir. BP yang belum pernah order belum bisa dicek.</p>
+ <h2 class="ta-h2">Cek BP &amp; Salesman</h2>
+ <p class="ta-note">BP ASH dicocokkan ke billing & Target Master: depo, nama dealer, salesman terakhir. Salesman di dashboard juga dibandingkan dengan SC NAME ASH. BP yang belum pernah order belum bisa dicek.</p>
  <div class="ta-bpsum" id="bpSum"></div>
  <ul class="ta-list" id="bpList"></ul>
 </div>
@@ -327,7 +327,7 @@ function detail(d){
  if(d.above_peak)notes.push(`Target melebihi bulan tertinggi dealer ini (${rpS(d.peak)} di ${mLabel(d.peak_month)}).`);
  notes.push(`Order ${d.active_months} dari ${D.months.length} bln.`);
  notes.push(`Target BO ${d.bo?'✓':'–'} · QVO ${d.qvo?'✓':'–'}.`);
- const adv=[...bpOf(d).issues.map(x=>({cls:bpOf(d).status==='masalah'?'bad':'mid',t:bpOf(d).status==='masalah'?'Cek BP.':'BP baru.',a:esc(x)})),...advice(d)],A=ALLOC[d.bp],f1=v=>v.toLocaleString('id-ID',{maximumFractionDigits:1})+'%';
+ const adv=[...(scDiff(d)?[{cls:'mid',t:'SC beda.',a:esc(scIssue(d))+' Cek ke ASH mana yang benar.'}]:[]),...bpOf(d).issues.map(x=>({cls:bpOf(d).status==='masalah'?'bad':'mid',t:bpOf(d).status==='masalah'?'Cek BP.':'BP baru.',a:esc(x)})),...advice(d)],A=ALLOC[d.bp],f1=v=>v.toLocaleString('id-ID',{maximumFractionDigits:1})+'%';
  const advHtml=adv.length?`<div class="ta-detail-sec"><p class="ta-detail-ttl">Rekomendasi</p><ul class="ta-adv">${adv.map(x=>`<li class="${x.cls}"><b>${x.t}</b><span class="act">${x.a}</span></li>`).join('')}${A?`<li class="info"><b>Alokasi ${A.active?f1(A.pct):'setelah PO'}.</b><span class="act">Porsi target ${f1(A.tShare)}, porsi history ${f1(A.hShare)}. Sanggup ±${rpS(A.cap)}/bln.${A.floor?' Jatah QVO min. Rp 45,05 Jt.':''}${A.capped?' Dipotong, target di atas kemampuan.':''}${A.extra>1?` Dapat tambahan ${rpS(A.extra)} dari dealer lain.`:''}</span></li>`:''}</ul></div>`:'';
  return `<div class="ta-detail-grid">${advHtml}<div class="ta-detail-sec"><p class="ta-detail-ttl">Per kategori</p><div class="ta-mini-wrap"><table class="ta-mini"><thead><tr><th>Kategori</th><th>Target</th><th>${mLabel(lastKey)}</th><th>Rata-rata 3 bln</th><th>Tertinggi</th><th>vs rata-rata</th>${cols}</tr></thead><tbody>${rows||'<tr><td colspan="7">Tidak ada data kategori.</td></tr>'}</tbody></table></div><p class="ta-note" style="margin:10px 0 0">${notes.join(' ')}</p></div><div class="ta-detail-sec"><p class="ta-detail-ttl">History per bulan</p><div class="ta-hbars">${bars}</div></div></div>`;
 }
@@ -337,7 +337,7 @@ function filters(){
  const qvoN=list.filter(d=>d.qvo>0).length;counts.qvo=qvoN;
  const chips=[['ALL','Semua',list.length],...ORDER.filter(k=>counts[k]).map(k=>[k,LABELS[k],counts[k]])];
  if(qvoN)chips.push(['qvo','Target QVO',qvoN]);
- const bpN=list.filter(d=>bpOf(d).status!=='ok').length;counts.bp=bpN;if(bpN)chips.push(['bp','Cek BP',bpN]);
+ const bpN=list.filter(needCheck).length;counts.bp=bpN;if(bpN)chips.push(['bp','Cek BP',bpN]);
  const turunN=list.filter(isTurun).length;counts.turun=turunN;if(turunN)chips.push(['turun','Target turun',turunN]);
  if(filter!=='ALL'&&!counts[filter])filter='ALL';
  document.getElementById('filters').innerHTML=chips.map(([k,l,n])=>`<button type="button" class="ta-chip${filter===k?' active':''}" data-f="${k}">${l} · ${n}</button>`).join('')+`<input class="ta-search" type="search" placeholder="Cari dealer / BP" value="${esc(query)}" aria-label="Cari dealer">`;
@@ -347,12 +347,12 @@ function filters(){
 
 function dealers(){
  const q=query.trim().toLowerCase();
- const list=D.dealers.filter(d=>inScope(d)&&(filter==='ALL'||(filter==='qvo'?d.qvo>0:filter==='turun'?isTurun(d):filter==='bp'?bpOf(d).status!=='ok':d.label===filter))&&(!q||String(d.dealer).toLowerCase().includes(q)||String(d.bp).includes(q)));
+ const list=D.dealers.filter(d=>inScope(d)&&(filter==='ALL'||(filter==='qvo'?d.qvo>0:filter==='turun'?isTurun(d):filter==='bp'?needCheck(d):d.label===filter))&&(!q||String(d.dealer).toLowerCase().includes(q)||String(d.bp).includes(q)));
  const span=D.mtd_latest?10:9;
  let html='',cur=null;
  list.forEach(d=>{
   if(depo==='ALL'&&d.depo!==cur){cur=d.depo;html+=`<tr class="sum"><td colspan="${span}">${esc(cur)}</td></tr>`}
-  html+=`<tr class="click${openBp===String(d.bp)?' open':''}" data-bp="${esc(d.bp)}" tabindex="0" aria-expanded="${openBp===String(d.bp)}">${td('',`<div class="ta-name">${esc(d.dealer)}${d.bo>0?'<i class="ta-tag" title="Ada target BO">BO</i>':''}${d.qvo>0?'<i class="ta-tag" title="Ada target QVO">QVO</i>':''}${bpOf(d).status==='masalah'?`<i class="ta-tag bad" title="${esc(bpOf(d).issues.join(' '))}">cek BP</i>`:bpOf(d).status==='baru'?'<i class="ta-tag gray" title="Belum pernah order & belum ada di Target Master">BP baru</i>':''}<span class="ta-small">BP ${esc(d.bp)} · ${esc(d.salesman)}${d.salesman_source==='depo'?' <i title="Belum pernah belanja: ikut salesman aktif di depo ini">(perkiraan)</i>':''}</span></div>`)}${td('Target ASH',rp(d.target),'r')}${td(mLabel(lastKey),rp(d.last),'r')}${td('Rata-rata 3 bln',rp(d.avg3),'r')}${td('Tertinggi',d.peak?`${rp(d.peak)}<span class="ta-small">${mLabel(d.peak_month)}</span>`:'–','r')}${td('vs rata-rata',`<span class="ta-pct ${d.label}">${pctTxt(d.ratio)}</span>`,'r')}${td('Kewajaran',`<span class="ta-pill ${d.label}">${LABELS[d.label]}</span>${d.above_peak&&d.label!=='tidak_aktif'?'<span class="ta-flag">di atas rekor</span>':''}`)}${td('Usulan alokasi',(()=>{const A=ALLOC[d.bp];if(!A)return '–';if(!A.active)return '<span class="ta-small" style="margin:0">setelah PO</span>';return `<span class="ta-alloc">${A.pct.toLocaleString('id-ID',{maximumFractionDigits:1})}%</span>${A.capped?'<span class="ta-small">dipotong</span>':A.extra>1?'<span class="ta-small">+tambahan</span>':''}`})(),'r')}${td('History',spark(d.history,d.target))}${D.mtd_latest?td('MTD',rp(d.mtd),'r'):''}</tr>`;
+  html+=`<tr class="click${openBp===String(d.bp)?' open':''}" data-bp="${esc(d.bp)}" tabindex="0" aria-expanded="${openBp===String(d.bp)}">${td('',`<div class="ta-name">${esc(d.dealer)}${d.bo>0?'<i class="ta-tag" title="Ada target BO">BO</i>':''}${d.qvo>0?'<i class="ta-tag" title="Ada target QVO">QVO</i>':''}${bpOf(d).status==='masalah'?`<i class="ta-tag bad" title="${esc(bpOf(d).issues.join(' '))}">cek BP</i>`:bpOf(d).status==='baru'?'<i class="ta-tag gray" title="Belum pernah order & belum ada di Target Master">BP baru</i>':''}${scDiff(d)?`<i class="ta-tag mid" title="${esc(scIssue(d))}">SC beda</i>`:''}<span class="ta-small">BP ${esc(d.bp)} · ${esc(d.salesman)}${d.salesman_source==='depo'?' <i title="Belum pernah order, tidak ada di Target Master & SC NAME ASH: ikut salesman aktif di depo ini">(perkiraan)</i>':d.salesman_source==='ash'?' <i title="Belum ada di Target Master & billing: pakai SC NAME file ASH">(SC ASH)</i>':''}</span></div>`)}${td('Target ASH',rp(d.target),'r')}${td(mLabel(lastKey),rp(d.last),'r')}${td('Rata-rata 3 bln',rp(d.avg3),'r')}${td('Tertinggi',d.peak?`${rp(d.peak)}<span class="ta-small">${mLabel(d.peak_month)}</span>`:'–','r')}${td('vs rata-rata',`<span class="ta-pct ${d.label}">${pctTxt(d.ratio)}</span>`,'r')}${td('Kewajaran',`<span class="ta-pill ${d.label}">${LABELS[d.label]}</span>${d.above_peak&&d.label!=='tidak_aktif'?'<span class="ta-flag">di atas rekor</span>':''}`)}${td('Usulan alokasi',(()=>{const A=ALLOC[d.bp];if(!A)return '–';if(!A.active)return '<span class="ta-small" style="margin:0">setelah PO</span>';return `<span class="ta-alloc">${A.pct.toLocaleString('id-ID',{maximumFractionDigits:1})}%</span>${A.capped?'<span class="ta-small">dipotong</span>':A.extra>1?'<span class="ta-small">+tambahan</span>':''}`})(),'r')}${td('History',spark(d.history,d.target))}${D.mtd_latest?td('MTD',rp(d.mtd),'r'):''}</tr>`;
   if(openBp===String(d.bp))html+=`<tr class="ta-detail"><td colspan="${span}">${detail(d)}</td></tr>`;
  });
  document.querySelector('#dealerTable tbody').innerHTML=html||`<tr><td colspan="${span}" class="ta-empty">Tidak ada dealer.</td></tr>`;
@@ -365,11 +365,18 @@ dealerBody.addEventListener('keydown',e=>{const tr=e.target.closest('tr[data-bp]
 function setDepo(d){depo=d;openBp=null;document.querySelectorAll('[data-depo]').forEach(b=>{const on=b.dataset.depo===d;b.classList.toggle('active',on);b.setAttribute('aria-selected',on)});render()}
 document.querySelectorAll('[data-depo]').forEach(b=>b.addEventListener('click',()=>setDepo(b.dataset.depo)));
 const bpOf=d=>d.bp_check||{status:'ok',issues:[]};
+const SRC={target_master:'Target Master',billing:'billing',ash:'file ASH',depo:'perkiraan'};
+const scDiff=d=>!!(d.salesman_ash&&d.salesman&&d.salesman_ash!==d.salesman);
+const scIssue=d=>`Salesman beda. ASH: ${d.salesman_ash}. Dashboard: ${d.salesman} (${SRC[d.salesman_source]||'–'}).`;
+const needCheck=d=>bpOf(d).status!=='ok'||scDiff(d);
 function bpCheck(){
  const list=D.dealers.filter(inScope),c={ok:0,masalah:0,baru:0};list.forEach(d=>c[bpOf(d).status]=(c[bpOf(d).status]||0)+1);
- document.getElementById('bpSum').innerHTML=`<span><b>${c.ok}</b> BP sesuai</span><span><b style="color:var(--bad)">${c.masalah}</b> perlu dicek</span><span><b style="color:var(--gray)">${c.baru}</b> belum pernah order</span>`;
- const bad=list.filter(d=>bpOf(d).status!=='ok').sort((a,b)=>(bpOf(a).status==='masalah'?0:1)-(bpOf(b).status==='masalah'?0:1)||b.target-a.target);
- document.getElementById('bpList').innerHTML=bad.length?bad.map(d=>`<li><div><b>${esc(d.dealer)}</b> <span class="ta-tag ${bpOf(d).status==='masalah'?'bad':'gray'}">${bpOf(d).status==='masalah'?'cek BP':'BP baru'}</span><div class="why">BP ${esc(d.bp)} · ${esc(d.depo)} · ${esc(d.salesman)}</div>${bpOf(d).issues.map(x=>`<div class="why">• ${esc(x)}</div>`).join('')}</div><div class="amt">${rpS(d.target)}<div class="why">target</div></div></li>`).join(''):'<li><span class="why">Semua BP cocok.</span></li>';
+ const sc=list.filter(scDiff).length;
+ document.getElementById('bpSum').innerHTML=`<span><b>${c.ok}</b> BP sesuai</span><span><b style="color:var(--bad)">${c.masalah}</b> perlu dicek</span><span><b style="color:var(--gray)">${c.baru}</b> belum pernah order</span><span><b style="color:var(--mid)">${sc}</b> salesman beda dengan ASH</span>`;
+ const rank=d=>bpOf(d).status==='masalah'?0:scDiff(d)?1:2;
+ const bad=list.filter(needCheck).sort((a,b)=>rank(a)-rank(b)||b.target-a.target);
+ const tags=d=>(bpOf(d).status==='masalah'?'<span class="ta-tag bad">cek BP</span>':bpOf(d).status==='baru'?'<span class="ta-tag gray">BP baru</span>':'')+(scDiff(d)?'<span class="ta-tag mid">SC beda</span>':'');
+ document.getElementById('bpList').innerHTML=bad.length?bad.map(d=>`<li><div><b>${esc(d.dealer)}</b> ${tags(d)}<div class="why">BP ${esc(d.bp)} · ${esc(d.depo)} · ${esc(d.salesman)}</div>${[...bpOf(d).issues,...(scDiff(d)?[scIssue(d)]:[])].map(x=>`<div class="why">• ${esc(x)}</div>`).join('')}</div><div class="amt">${rpS(d.target)}<div class="why">${d.qvo>0?'QVO · ':''}target</div></div></li>`).join(''):'<li><span class="why">Semua BP & salesman cocok.</span></li>';
 }
 function render(){kpis();analysis();summary();checks();bpCheck();filters();dealers()}
 render();

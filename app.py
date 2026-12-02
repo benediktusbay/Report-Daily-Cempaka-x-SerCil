@@ -6631,11 +6631,13 @@ def parse_target_analysis_upload(stream):
             if depo not in TARGET_ANALYSIS_DEPOS:
                 skipped.add(depo)
                 continue
-            # SC NAME di file ASH tidak dipakai; nama salesman ditentukan saat analisa
-            # (Target Master -> Billing Detail -> salesman aktif depo).
-            salesman = ''
+            # SC NAME ASH disimpan sebagai cadangan & pembanding; nama salesman utama tetap
+            # ditentukan saat analisa (Target Master -> Billing -> SC NAME ASH -> perkiraan depo).
+            salesman = canonical_salesman(get(row, 'salesman')) if get(row, 'salesman') else ''
             if bp in result:
                 duplicates.add(result[bp]['dealer'])
+                if salesman and not result[bp]['salesman']:
+                    result[bp]['salesman'] = salesman
             item = result.setdefault(bp, dict(
                 bp=bp, depo=depo, salesman=salesman, dealer=normalize_text(get(row, 'dealer')) or bp,
                 device=0.0, acc=0.0, mac=0.0, bo=0, qvo=0))
@@ -6697,15 +6699,15 @@ def _ta_area_depos(month):
     return result
 
 
-def _ta_resolve_salesmen(month, dealer_depos):
+def _ta_resolve_salesmen(month, dealer_depos, ash_salesmen=None):
     """Nama salesman per dealer di Analisa Target. dealer_depos = {bp: depo}.
 
     1. Target Master bulan analisa (per BP).
     2. Transaksi terakhir di Billing Detail oleh salesman area yang sekarang
        memegang depo dealer itu (salesman non-area / sudah pindah depo dilewati).
-    3. Dealer belum pernah belanja: salesman area aktif di depo itu
-       (yang transaksinya paling baru) -> ditandai 'perkiraan' di halaman.
-    Return {bp: (salesman, sumber)}, sumber = 'target_master' | 'billing' | 'depo'.
+    3. SC NAME di file ASH, kalau salesman area yang memegang depo dealer itu.
+    4. Sisanya: salesman area aktif di depo itu (transaksi paling baru) -> 'perkiraan'.
+    Return {bp: (salesman, sumber)}, sumber = 'target_master' | 'billing' | 'ash' | 'depo'.
     """
     result = {}
     _, lookup = target_lookup_for_month(month)
@@ -6735,6 +6737,11 @@ def _ta_resolve_salesmen(month, dealer_depos):
                 best[bp] = (owner, last)
         for bp, (owner, _) in best.items():
             result[bp] = (owner, 'billing')
+
+    for bp in [bp for bp in dealer_depos if bp not in result]:
+        sc = canonical_salesman((ash_salesmen or {}).get(bp) or '')
+        if sc and dealer_depos[bp] in area.get(sc, ()):
+            result[bp] = (sc, 'ash')
 
     pending = [bp for bp in dealer_depos if bp not in result]
     if pending:
@@ -6897,7 +6904,8 @@ def build_target_analysis(month):
         okey = (canonical_salesman(owner), depo)
         o['owners'][okey] = o['owners'].get(okey, 0.0) + value
 
-    owners = _ta_resolve_salesmen(month, {normalize_bp(t.bp): canonical_depo(t.depo) for t in targets})
+    owners = _ta_resolve_salesmen(month, {normalize_bp(t.bp): canonical_depo(t.depo) for t in targets},
+                                  {normalize_bp(t.bp): t.salesman for t in targets if t.salesman})
     bp_checks = _ta_bp_checks(targets, area)
     dealers = []
     for t in targets:
@@ -6926,7 +6934,7 @@ def build_target_analysis(month):
                            history=series, mtd=h[month][c])
         dealers.append(dict(
             bp=bp, dealer=t.dealer, depo=canonical_depo(t.depo), salesman=owner,
-            salesman_source=owner_source,
+            salesman_source=owner_source, salesman_ash=canonical_salesman(t.salesman) if t.salesman else '',
             target=tgt_total, bo=int(t.bo_target or 0), qvo=int(t.qvo_target or 0),
             last=last, avg3=avg3, peak=peak_val, peak_month=peak_month,
             ratio=ratio, label=label, above_peak=has_history and tgt_total > peak_val,
