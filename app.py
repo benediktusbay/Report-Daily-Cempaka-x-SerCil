@@ -6752,6 +6752,85 @@ def _ta_resolve_salesmen(month, dealer_depos):
     return result
 
 
+_TA_NAME_NOISE = re.compile(r'\b(PT|CV|UD|TB|TK|TOKO|PD|FA)\b')
+
+
+def _ta_name_key(value):
+    text_value = re.sub(r'[^A-Z0-9 ]+', ' ', normalize_text(value).upper())
+    return re.sub(r'\s+', ' ', _TA_NAME_NOISE.sub(' ', text_value)).strip()
+
+
+def _ta_name_match(a, b):
+    import difflib
+    ka, kb = _ta_name_key(a), _ta_name_key(b)
+    if not ka or not kb:
+        return True
+    if ka == kb or ka in kb or kb in ka:
+        return True
+    return difflib.SequenceMatcher(None, ka, kb).ratio() >= 0.8
+
+
+def _ta_bp_checks(targets, area):
+    """Cocokkan BP file ASH dengan data dashboard (Billing Detail + Target Master).
+
+    Dashboard tidak punya master customer SAP: BP yang belum pernah order dan belum
+    pernah ada di Target Master diberi status 'baru' (belum bisa dicek), bukan 'salah'.
+    """
+    bps = sorted({normalize_bp(t.bp) for t in targets})
+    if not bps:
+        return {}
+    billing = {}
+    rows = db.session.query(
+        Billing.sold_to_code, Billing.sold_to_name, Billing.cust_location, Billing.salesman,
+        db.func.max(Billing.billing_date),
+    ).filter(Billing.sold_to_code.in_(bps)).group_by(
+        Billing.sold_to_code, Billing.sold_to_name, Billing.cust_location, Billing.salesman).all()
+    for code, name, location, salesman, last in rows:
+        b = billing.setdefault(normalize_bp(code), dict(names=set(), loc_depo=None, loc_date=None,
+                                                        last=None, last_salesman=''))
+        if name:
+            b['names'].add(normalize_text(name))
+        loc = depo_from_cust_location(location)
+        if loc and last and (b['loc_date'] is None or last > b['loc_date']):
+            b['loc_depo'], b['loc_date'] = loc, last
+        if last and (b['last'] is None or last > b['last']):
+            b['last'], b['last_salesman'] = last, canonical_salesman(salesman)
+    tm = {}
+    for bp, depo, dealer, tm_month in (db.session.query(MonthlyTarget.bp, MonthlyTarget.depo, MonthlyTarget.dealer,
+                                                         MonthlyTarget.month)
+                                       .filter(MonthlyTarget.bp.in_(bps))
+                                       .order_by(MonthlyTarget.month.desc())):
+        tm.setdefault(normalize_bp(bp), dict(depo=canonical_depo(depo), dealer=normalize_text(dealer), month=tm_month))
+    result = {}
+    for t in targets:
+        bp, ash_depo = normalize_bp(t.bp), canonical_depo(t.depo)
+        b, m = billing.get(bp), tm.get(bp)
+        if not b and not m:
+            result[bp] = dict(status='baru', issues=['Belum pernah order, tidak ada di Target Master. '
+                                                       'Dealer baru atau salah ketik, cek ke ASH.'])
+            continue
+        issues, known_depo, source = [], None, ''
+        if bp in BUDGET_DEALER_DEPO_OVERRIDE:
+            known_depo, source = BUDGET_DEALER_DEPO_OVERRIDE[bp], 'pengecualian dashboard'
+        elif b and b['loc_depo']:
+            known_depo, source = b['loc_depo'], 'billing'
+        elif m and m['depo'] not in ('', 'Unmapped'):
+            known_depo, source = m['depo'], f'Target Master {m["month"]}'
+        if known_depo and known_depo != ash_depo:
+            outside = known_depo not in AREA_DEPOS
+            issues.append(f'Depo beda. ASH: {ash_depo}. {source[0].upper() + source[1:]}: {known_depo}'
+                          + (', di luar area.' if outside else '.'))
+        names = set(b['names']) if b else set()
+        if m and m['dealer']:
+            names.add(m['dealer'])
+        if names and not any(_ta_name_match(t.dealer, n) for n in names):
+            issues.append(f'Nama beda. ASH: {normalize_text(t.dealer)}. Billing: {sorted(names)[0]}. Cek BP ke ASH.')
+        if b and b['last_salesman'] and b['last_salesman'] not in area:
+            issues.append(f'Order terakhir {b["last"].strftime("%d/%m/%Y")} lewat {b["last_salesman"]} (luar area).')
+        result[bp] = dict(status='masalah' if issues else 'ok', issues=issues)
+    return result
+
+
 def build_target_analysis(month):
     targets = TargetAnalysisRow.query.filter_by(month=month).all()
     earliest = db.session.query(db.func.min(Billing.billing_date)).scalar()
@@ -6819,6 +6898,7 @@ def build_target_analysis(month):
         o['owners'][okey] = o['owners'].get(okey, 0.0) + value
 
     owners = _ta_resolve_salesmen(month, {normalize_bp(t.bp): canonical_depo(t.depo) for t in targets})
+    bp_checks = _ta_bp_checks(targets, area)
     dealers = []
     for t in targets:
         bp = normalize_bp(t.bp)
@@ -6852,6 +6932,7 @@ def build_target_analysis(month):
             ratio=ratio, label=label, above_peak=has_history and tgt_total > peak_val,
             active_months=sum(1 for v in totals if v > 0),
             history=totals, mtd=sum(h[month].values()), cats=cats,
+            bp_check=bp_checks.get(bp, dict(status='ok', issues=[])),
         ))
     dealers.sort(key=lambda d: (TARGET_ANALYSIS_DEPOS.index(d['depo']) if d['depo'] in TARGET_ANALYSIS_DEPOS else 9,
                                 -d['target']))
@@ -6953,10 +7034,17 @@ def target_analysis_upload():
             total = sum(d['device'] + d['acc'] + d['mac'] for d in parsed.values())
             skipped = f' (dilewati: {", ".join(info["skipped"])})' if info['skipped'] else ''
             if info['duplicates']:
-                skipped += f' — BP muncul 2x di file, targetnya dijumlahkan: {", ".join(info["duplicates"])}'
+                skipped += f'. BP dobel di file, target dijumlah: {", ".join(info["duplicates"])}'
             if overlap:
-                skipped += f' — BP juga ada di file sebelumnya, dipakai file ini: {", ".join(overlap)}'
+                skipped += f'. BP juga ada di file sebelumnya, pakai file ini: {", ".join(overlap)}'
             notes.append(f'{upload.filename}: {per_depo}, total {rupiah(total)}{skipped}')
+        # BP yang bulan ini sudah tersimpan di depo lain akan pindah depo: tampilkan di pesan upload.
+        moved = [f'{r.bp} {r.dealer} ({r.depo} → {combined[r.bp]["depo"]})'
+                 for r in TargetAnalysisRow.query.filter(TargetAnalysisRow.month == month,
+                                                         TargetAnalysisRow.bp.in_(list(combined))).all()
+                 if canonical_depo(r.depo) != combined[r.bp]['depo']]
+        if moved:
+            notes.append('BP pindah depo: ' + ', '.join(moved))
         # Upload ulang mengganti data depo yang sama di bulan itu (depo lain tetap).
         depos = sorted({d['depo'] for d in combined.values()})
         TargetAnalysisRow.query.filter(TargetAnalysisRow.month == month,
@@ -6971,6 +7059,16 @@ def target_analysis_upload():
                 uploaded_at=stamp, uploaded_by=actor))
         db.session.commit()
         flash('Target ASH tersimpan untuk analisa (Target Master tidak berubah). ' + '; '.join(notes) + '.', 'success')
+        try:
+            saved = TargetAnalysisRow.query.filter(TargetAnalysisRow.month == month,
+                                                   TargetAnalysisRow.bp.in_(list(combined))).all()
+            checks = _ta_bp_checks(saved, set(area_salesmen()))
+            bad = sum(1 for c in checks.values() if c['status'] == 'masalah')
+            new = sum(1 for c in checks.values() if c['status'] == 'baru')
+            if bad or new:
+                flash(f'Cek BP: {bad} perlu dicek, {new} belum pernah order. Lihat kartu Cek BP.', 'warning')
+        except Exception:
+            app.logger.exception('Cek BP setelah upload analisa target gagal')
     except ValueError as exc:
         db.session.rollback()
         flash(f'Upload gagal: {exc}', 'danger')
