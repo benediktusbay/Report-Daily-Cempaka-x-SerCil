@@ -24,8 +24,8 @@
 .ta-wrap{overflow-x:auto}.ta-table{width:100%;border-collapse:collapse;font-size:13px}
 .ta-table th{background:var(--soft);color:#52647e;font-size:11px;text-transform:uppercase;letter-spacing:.03em;padding:10px;text-align:left;white-space:nowrap;border-bottom:1px solid var(--line)}
 .ta-table td{padding:10px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:middle;font-variant-numeric:tabular-nums}
-.ta-table .r{text-align:left}.ta-table tr.sum td{background:#f1f5f9;font-weight:800}.ta-table tr.tot td{background:var(--ink);color:#fff;font-weight:900;border-bottom:0}
-.ta-table tr.click{cursor:pointer}.ta-table tr.click:hover td{background:#f8fbff}.ta-table tr.open td{background:#f8fbff}
+.ta-table .r{text-align:right}.ta-table tr.sum td{background:#f1f5f9;font-weight:800}.ta-table tr.tot td{background:var(--ink);color:#fff;font-weight:900;border-bottom:0}
+.ta-table tr.click{cursor:pointer}.ta-table tr.click:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}.ta-table tr.click:hover td{background:#f8fbff}.ta-table tr.open td{background:#f8fbff}
 .ta-name{font-weight:800;color:var(--ink);white-space:normal;min-width:190px}.ta-small{display:block;font-size:11.5px;color:var(--muted);font-weight:600;margin-top:2px}
 .ta-pill{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;white-space:nowrap}
 .ta-pill.wajar{background:var(--good-bg);color:var(--good)}.ta-pill.agak_berat{background:var(--mid-bg);color:var(--mid)}.ta-pill.terlalu_berat{background:var(--bad-bg);color:var(--bad)}
@@ -41,23 +41,33 @@
 .ta-detail-sec{min-width:0}.ta-detail-ttl{font-size:10.5px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;margin:0 0 8px}
 .ta-mini{width:100%;border-collapse:collapse;font-size:12.5px}.ta-mini th{font-size:10.5px;color:var(--muted);text-transform:uppercase;padding:6px 8px;text-align:left;border-bottom:1px solid var(--line);background:none}
 .ta-mini td{padding:6px 8px;text-align:left;border-bottom:1px solid #eef2f7;white-space:nowrap}
-.ta-mini td span[title]{cursor:help}
+.ta-mini th+th,.ta-mini td+td{text-align:right}.ta-mini td span[title]{cursor:help}.ta-mini-wrap{overflow-x:auto}
 .ta-hbars{display:flex;flex-direction:column;gap:4px;font-size:12px;max-width:760px}
 .ta-hbar{display:grid;grid-template-columns:56px minmax(0,1fr) 92px;align-items:center;gap:10px}.ta-hbar span:first-child{color:var(--muted);font-weight:700}
 .ta-hbar .track{height:12px;background:#eef2f7;border-radius:4px;position:relative;overflow:hidden}.ta-hbar .track i{position:absolute;left:0;top:0;bottom:0;background:#94a3b8;border-radius:4px}
 .ta-hbar.recent .track i{background:var(--blue)}.ta-hbar.target .track i{background:var(--ink)}.ta-hbar.target span:first-child{color:var(--ink)}
-.ta-hbar .v{text-align:left;font-variant-numeric:tabular-nums;color:#334155;white-space:nowrap}
+.ta-hbar .v{text-align:right;font-variant-numeric:tabular-nums;color:#334155;white-space:nowrap}
 .ta-empty{padding:28px;text-align:center;color:var(--muted)}
+.ta-tag{display:inline-block;margin-left:4px;font-size:10.5px;font-weight:800;border-radius:6px;padding:1px 6px;background:#e0ecff;color:var(--blue);font-style:normal}
+.ta-an{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:14px}
+.ta-an-blk{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}
+.ta-an-hd{font-size:14px;color:var(--ink);line-height:1.45;margin:0 0 8px}.ta-an-hd .sub{display:block;font-size:12.5px;color:var(--muted);font-weight:600;margin-top:2px}
+.ta-adv{list-style:none;margin:0;padding:0;font-size:12.5px;line-height:1.5;color:#334155}.ta-adv li{position:relative;padding:5px 0 5px 16px;border-top:1px solid #f1f5f9}.ta-adv li:first-child{border-top:0}
+.ta-adv li::before{content:"";position:absolute;left:2px;top:11px;width:7px;height:7px;border-radius:50%;background:#94a3b8}
+.ta-adv li.bad::before{background:var(--bad)}.ta-adv li.mid::before{background:#f59e0b}.ta-adv li.good::before{background:#16a34a}.ta-adv li.info::before{background:var(--blue)}
+.ta-adv b{color:var(--ink)}.ta-adv .act{display:block;color:var(--muted)}
+.ta-alloc{font-weight:900;color:var(--ink)}
+.ta-warn{background:var(--mid-bg);color:var(--mid);border:1px solid #fde68a;border-radius:10px;padding:10px 14px;font-size:13px;line-height:1.45;margin-bottom:14px}
 .ta-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}.ta-kw{min-width:170px;max-width:240px;white-space:normal}.ta-kw .ta-small{line-height:1.4}
 .ta-list{list-style:none;margin:0;padding:0}.ta-list li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}.ta-list li:last-child{border-bottom:0}
 .ta-list .why{font-size:12px;color:var(--muted);margin-top:2px}.ta-list .amt{text-align:right;white-space:nowrap;font-weight:800;color:var(--ink)}
-@media(max-width:1000px){.ta-kpis{grid-template-columns:1fr 1fr}.ta-two{grid-template-columns:1fr}}
+@media(max-width:1000px){.ta-an{grid-template-columns:1fr}.ta-kpis{grid-template-columns:1fr 1fr}.ta-two{grid-template-columns:1fr}}
 @media(max-width:640px){
  .ta h1{font-size:22px}.ta-card{padding:12px}.ta-kpis,.ta-upload-body{grid-template-columns:1fr}.ta-kpi-big{font-size:26px}.ta-meta{margin-left:0;width:100%}.ta-search{margin-left:0;width:100%;min-width:0}
- .ta-stack thead{display:none}.ta-stack,.ta-stack tbody,.ta-stack tr,.ta-stack td{display:block;width:100%;box-sizing:border-box}
- .ta-stack tr{border-bottom:1px solid var(--line);padding:6px 0}.ta-stack td{border:0;padding:4px 10px;display:flex;justify-content:space-between;gap:12px;white-space:normal;text-align:right}
- .ta-stack td::before{content:attr(data-label);color:var(--muted);font-size:12px;font-weight:700;text-align:left}.ta-stack td:first-child{font-weight:900;padding-top:8px;text-align:left}.ta-stack td:first-child::before{content:none}
- .ta-stack tr.tot td::before{color:#cbd5e1}.ta-stack tr.ta-detail td{display:block}.ta-stack tr.ta-detail td::before{content:none}
+ .ta-stack>thead{display:none}.ta-stack,.ta-stack>tbody,.ta-stack>tbody>tr,.ta-stack>tbody>tr>td{display:block;width:100%;box-sizing:border-box}
+ .ta-stack>tbody>tr{border-bottom:1px solid var(--line);padding:6px 0}.ta-stack>tbody>tr>td{border:0;padding:4px 10px;display:flex;justify-content:space-between;gap:12px;white-space:normal;text-align:right}
+ .ta-stack>tbody>tr>td::before{content:attr(data-label);color:var(--muted);font-size:12px;font-weight:700;text-align:left}.ta-stack>tbody>tr>td:first-child{font-weight:900;padding-top:8px;text-align:left}.ta-stack>tbody>tr>td:first-child::before{content:none}
+ .ta-stack>tbody>tr.tot>td::before{color:#cbd5e1}.ta-stack>tbody>tr.ta-detail>td{display:block}.ta-stack>tbody>tr.ta-detail>td::before{content:none}
  .ta-name{min-width:0}.ta-hbar{grid-template-columns:52px minmax(0,1fr) 80px}
 }
 </style>{% endblock %}
@@ -67,7 +77,7 @@
 
 <div class="ta-bar">
  <form method="get" action="{{ url_for('target_analysis') }}"><select name="month" aria-label="Bulan target" onchange="this.form.submit()">{% for m in months %}<option value="{{ m }}" {{ 'selected' if m == month }}>Target {{ m }}</option>{% endfor %}</select></form>
- {% if data %}<div class="ta-tabs" role="tablist" aria-label="Depo"><button type="button" data-depo="ALL" class="active">Semua Depo</button>{% for d in data.depos %}<button type="button" data-depo="{{ d }}">{{ d }}</button>{% endfor %}</div>
+ {% if data %}<div class="ta-tabs" role="tablist" aria-label="Depo"><button type="button" role="tab" aria-selected="true" data-depo="ALL" class="active">Semua Depo</button>{% for d in data.depos %}<button type="button" role="tab" aria-selected="false" data-depo="{{ d }}">{{ d }}</button>{% endfor %}</div>
  <span class="ta-meta" id="metaLine"></span>{% endif %}
 </div>
 
@@ -95,24 +105,31 @@
 {% if not data %}
 <div class="ta-card ta-empty">Belum ada target ASH untuk {{ month }}.{% if is_admin %} Upload file Target Breakdown di atas.{% else %} Minta Admin mengupload file target dari ASH.{% endif %}</div>
 {% else %}
+<div class="ta-warn" id="taWarn" hidden></div>
 <div class="ta-kpis" id="kpis"></div>
+
+<div class="ta-card">
+ <h2 class="ta-h2">Analisa &amp; Rekomendasi</h2>
+ <p class="ta-note">Dihitung otomatis dari target ASH, history pembelian dan MTD. Target turun = barang masuk kemungkinan lebih sedikit; target naik = barang masuk lebih banyak, pastikan dealer sanggup menyerap. QVO tercapai hanya kalau belanja bulan ini ≥ Rp 45,05 Jt (exc PPN).</p>
+ <div class="ta-an" id="analysis"></div>
+</div>
 
 <div class="ta-card">
  <h2 class="ta-h2">Ringkasan per Depo &amp; Salesman</h2>
  <p class="ta-note" id="sumNote"></p>
- <div class="ta-wrap"><table class="ta-table ta-stack" id="sumTable"><thead><tr><th>Depo / Salesman</th><th class="r">Dealer</th><th class="r">Target ASH</th><th class="r" id="thLast">Bulan lalu</th><th class="r">Rata-rata 3 bln</th><th class="r">Target vs bulan lalu</th><th class="r">Target vs rata-rata</th><th>Kewajaran dealer</th></tr></thead><tbody></tbody></table></div>
+ <div class="ta-wrap"><table class="ta-table ta-stack" id="sumTable"><thead><tr><th>Depo / Salesman</th><th class="r">Dealer</th><th class="r">BO</th><th class="r">QVO</th><th class="r">Target ASH</th><th class="r" id="thLast">Bulan lalu</th><th class="r">Rata-rata 3 bln</th><th class="r">Target vs bulan lalu</th><th class="r">Target vs rata-rata</th><th>Kewajaran dealer</th></tr></thead><tbody></tbody></table></div>
 </div>
 
 <div class="ta-two">
- <div class="ta-card"><h2 class="ta-h2">Perlu dicek: target di atas kemampuan</h2><p class="ta-note">Target &gt;{{ data.limits[1] }}% dari rata-rata 3 bulan, atau dealer tidak belanja 3 bulan terakhir. Diurutkan dari selisih terbesar.</p><ul class="ta-list" id="checkHigh"></ul></div>
- <div class="ta-card"><h2 class="ta-h2">Rutin belanja tapi tidak ada target</h2><p class="ta-note">Dealer area yang belanja minimal 2 dari 3 bulan terakhir ({{ data.recent|join(', ') }}) tapi tidak ada di file ASH.</p><ul class="ta-list" id="checkMissing"></ul></div>
+ <div class="ta-card"><h2 class="ta-h2">Perlu dicek: target di atas kemampuan</h2><p class="ta-note">Target &gt;{{ data.limits[1] }}% dari rata-rata 3 bulan, atau dealer tidak belanja 3 bulan terakhir / belum pernah belanja. Diurutkan dari selisih terbesar.</p><ul class="ta-list" id="checkHigh"></ul></div>
+ <div class="ta-card"><h2 class="ta-h2">Rutin belanja tapi tidak ada target</h2><p class="ta-note" id="missNote"></p><ul class="ta-list" id="checkMissing"></ul></div>
 </div>
 
 <div class="ta-card">
  <h2 class="ta-h2">Per Dealer</h2>
- <p class="ta-note">Klik baris untuk melihat rincian per kategori dan history per bulan. Kewajaran: Wajar ≤{{ data.limits[0] }}% · Agak berat {{ data.limits[0] }}–{{ data.limits[1] }}% · Terlalu berat &gt;{{ data.limits[1] }}% dari rata-rata 3 bulan terakhir.</p>
+ <p class="ta-note">Klik baris untuk melihat rekomendasi, rincian per kategori dan history per bulan. <b>Usulan alokasi</b> = porsi barang masuk per salesman: jatah minimum QVO dulu, sisanya menurut kontribusi target, dibatasi kemampuan dealer (maks. rata-rata 3 bln × {{ data.limits[1] }}% atau bulan lalu); kelebihan dialihkan ke dealer yang masih punya ruang. Kondisi pembayaran dealer tetap dicek manual. Kewajaran: Wajar ≤{{ data.limits[0] }}% · Agak berat {{ data.limits[0] }}–{{ data.limits[1] }}% · Terlalu berat &gt;{{ data.limits[1] }}% dari rata-rata 3 bulan terakhir.</p>
  <div class="ta-filters" id="filters"></div>
- <div class="ta-wrap"><table class="ta-table ta-stack" id="dealerTable"><thead><tr><th>Dealer</th><th class="r">Target ASH</th><th class="r" id="thLast2">Bulan lalu</th><th class="r">Rata-rata 3 bln</th><th class="r">Tertinggi</th><th class="r">Target vs rata-rata</th><th>Kewajaran</th><th>History</th>{% if data.mtd_latest %}<th class="r">MTD</th>{% endif %}</tr></thead><tbody></tbody></table></div>
+ <div class="ta-wrap"><table class="ta-table ta-stack" id="dealerTable"><thead><tr><th>Dealer</th><th class="r">Target ASH</th><th class="r" id="thLast2">Bulan lalu</th><th class="r">Rata-rata 3 bln</th><th class="r">Tertinggi</th><th class="r">Target vs rata-rata</th><th>Kewajaran</th><th class="r" title="Usulan porsi barang masuk untuk salesman ini">Usulan alokasi</th><th>History</th>{% if data.mtd_latest %}<th class="r">MTD</th>{% endif %}</tr></thead><tbody></tbody></table></div>
 </div>
 {% endif %}
 </div>
@@ -139,17 +156,98 @@ const labelOf=r=>r==null?null:(r<=lim[0]?'wajar':r<=lim[1]?'agak_berat':'terlalu
 const lastKey=D.months[D.months.length-1];
 let depo='ALL',filter='ALL',query='',openBp=null;
 
+// ---------- Analisa & usulan alokasi ----------
+const QVO_THR=num(D.qvo_threshold)||50e6/1.11, TURUN=90;
+const DAYS=(()=>{const p=D.month.split('-');return new Date(+p[0],+p[1],0).getDate()})();
+// Porsi bulan yang sudah berjalan menurut tanggal billing terakhir (0 = belum ada data bulan ini).
+const ELAPSED=(()=>{const b=D.billing_latest;if(!b)return 0;const k=b.slice(0,7);if(k<D.month)return 0;if(k>D.month)return 1;return Math.min(1,+b.slice(8,10)/DAYS)})();
+const capOf=d=>Math.max(num(d.avg3)*lim[1]/100,num(d.last));
+const isTurun=d=>d.target>0&&d.last>0&&d.target/d.last*100<TURUN;
+const names=(list,n=3)=>list.slice(0,n).map(d=>esc(d.dealer)).join(', ')+(list.length>n?` +${list.length-n} lain`:'');
+const gkey=d=>d.depo+'|'+d.salesman;
+const GROUPS={},ALLOC={};
+D.dealers.forEach(d=>{const k=gkey(d);(GROUPS[k]=GROUPS[k]||{depo:d.depo,salesman:d.salesman,list:[]}).list.push(d)});
+Object.values(GROUPS).forEach(g=>{
+ const L=g.list.filter(d=>d.target>0),pool=L.reduce((s,d)=>s+d.target,0),hist=L.reduce((s,d)=>s+num(d.avg3),0),a={};
+ g.moved=[];g.extra=[];g.diff=0;
+ // 1) jatah minimum QVO, 2) kontribusi target, 3) batasi kemampuan dealer. Dealer tanpa belanja 3 bln: tunggu konfirmasi order.
+ L.forEach(d=>{const active=num(d.avg3)>0,floor=active&&d.qvo>0?QVO_THR:0,c=capOf(d);let v=active?Math.max(d.target,floor):0;const capped=active&&v>Math.max(c,floor);if(capped){v=Math.max(c,floor);g.moved.push(d)}a[d.bp]={v,c,floor,capped,active,extra:0}});
+ let rest=pool-L.reduce((s,d)=>s+a[d.bp].v,0);
+ // 4) kelebihan ke dealer yang masih punya ruang, sebanding belanja rata-rata.
+ for(let i=0;i<6&&rest>1;i++){const room=L.filter(d=>a[d.bp].active&&a[d.bp].c>a[d.bp].v+1),w=room.reduce((s,d)=>s+num(d.avg3),0);if(!w)break;let used=0;room.forEach(d=>{const x=a[d.bp],add=Math.min(rest*num(d.avg3)/w,x.c-x.v);x.v+=add;x.extra+=add;used+=add});rest-=used;if(used<1)break}
+ const denom=Math.max(pool,L.reduce((s,d)=>s+a[d.bp].v,0))||1;
+ g.reserve=Math.max(0,rest)/denom*100;
+ L.forEach(d=>{const x=a[d.bp],tS=d.target/denom*100,hS=hist?num(d.avg3)/hist*100:0;if(x.extra>1)g.extra.push(d);if(Math.abs(tS-hS)>=5)g.diff++;
+  ALLOC[d.bp]={pct:x.v/denom*100,tShare:tS,hShare:hS,cap:x.c,capped:x.capped,extra:x.extra,active:x.active,floor:x.floor}});
+});
+function qvoStatus(d){
+ if(!(d.qvo>0))return null;const m=num(d.mtd);
+ if(m>=QVO_THR)return{k:'aman',cls:'good',t:'QVO aman',a:'MTD sudah ≥ Rp 45,05 Jt.'};
+ if(m<=0&&ELAPSED>=0.5)return{k:'kritis',cls:'bad',t:'QVO kritis',a:'Belum ada belanja dan sudah lewat pertengahan bulan. Masuk daftar kunjungan minggu ini.'};
+ if(num(d.avg3)<QVO_THR)return{k:'risiko',cls:'bad',t:'QVO berisiko',a:`Rata-rata ${rpS(d.avg3)}/bulan, di bawah Rp 45,05 Jt. Kejar 1 order besar di awal bulan dan sisihkan stok untuk dealer ini.`};
+ return{k:'kurang',cls:'mid',t:`QVO kurang ${rpS(QVO_THR-m)}`,a:'Biasanya sanggup. Dorong 1 order sebelum akhir bulan.'};
+}
+function advice(d){
+ const out=[],add=(cls,t,a)=>out.push({cls,t,a});
+ if(d.label==='nol')return out;
+ if(d.label==='baru')add('bad','Belum pernah belanja','Pastikan akun & TOP dealer aktif, kejar first order sebelum minggu ke-2. Barang dialokasikan setelah ada konfirmasi order.');
+ else if(d.label==='tidak_aktif')add('bad',`Tidak belanja ${D.recent.map(mShort).join('–')}`,'Kunjungi minggu pertama, cek kendalanya (kredit/TOP, harga, stok). Kalau tidak bisa aktif lagi, usulkan target dipindah ke dealer lain.');
+ else{
+  if(isTurun(d)){
+   if(d.ratio!=null&&d.ratio<TURUN)add('info',`Target turun ${100-Math.round(d.target/d.last*100)}% dari ${mLabel(lastKey)}, di bawah rata-rata`,`Barang masuk kemungkinan lebih sedikit. Sampaikan ke dealer dari awal bulan. Kemampuan dealer ±${rpS(d.avg3-d.target)} di atas target: data ini bisa dipakai minta tambahan alokasi ke ASH.`);
+   else add('info',`Target turun dari ${mLabel(lastKey)}, tapi sesuai rata-rata`,'Bulan lalu sedang tinggi (program/stok). Jaga ritme order mingguan.');
+  }
+  if(d.label==='terlalu_berat'||d.above_peak)add('bad',d.above_peak?`Target di atas rekor (${rpS(d.peak)} di ${mLabel(d.peak_month)})`:`Target terlalu berat (${pctTxt(d.ratio)} dari rata-rata)`,'Barang masuk kemungkinan lebih banyak. Konfirmasi ke ASH: ada rencana dealer (toko baru/program)? Kalau tidak, ajukan realokasi sebelum barang dikirim. Kalau tetap, cek limit kredit & sisa stok dealer, siapkan program/bundling.');
+  else if(d.label==='agak_berat'){const gc=CATS.map(([k,n])=>[n,d.cats[k].target-d.cats[k].avg3]).sort((x,y)=>y[1]-x[1])[0];add('mid',`Target agak berat (${pctTxt(d.ratio)} dari rata-rata)`,`Butuh tambahan ±${rpS(d.target-d.avg3)}/bulan dari biasanya, selisih terbesar di ${gc[0]}. Dorong lewat program/bundling kategori itu, pastikan dealer sanggup menyerap.`)}
+  else if(d.label==='wajar'&&!isTurun(d))add('good','Target wajar','Jaga frekuensi order, pantau MTD per minggu.');
+ }
+ CATS.forEach(([k,n])=>{const c=d.cats[k];if(c.target>0&&!c.peak&&d.label!=='baru')add('mid',`${n} belum pernah masuk (target ${rpS(c.target)})`,`Kenalkan produk ${n}: display atau sample order kecil.`)});
+ const q=qvoStatus(d);if(q)add(q.cls,q.t,q.a);
+ if(ELAPSED>=0.2&&ELAPSED<1&&d.target>0&&num(d.mtd)<d.target*ELAPSED*0.8)add('bad','MTD tertinggal',`MTD ${rpS(d.mtd)} vs prorata ${rpS(d.target*ELAPSED)}. Masuk daftar kejar minggu ini.`);
+ return out;
+}
+function analysis(){
+ const gs=Object.values(GROUPS).filter(g=>depo==='ALL'||g.depo===depo).sort((a,b)=>D.depos.indexOf(a.depo)-D.depos.indexOf(b.depo)||a.salesman.localeCompare(b.salesman));
+ const el=document.getElementById('analysis');
+ if(!gs.length){el.innerHTML=`<div class="ta-empty">Belum ada target ASH untuk depo ${esc(depo)}.</div>`;return}
+ el.innerHTML=gs.map(g=>{
+  const L=g.list.filter(d=>d.target>0),t=agg(L),li=[],add=(cls,html,act)=>li.push(`<li class="${cls}">${html}${act?`<span class="act">${act}</span>`:''}</li>`);
+  const dAvg=t.avg3?Math.round(t.target/t.avg3*100-100):null,dLast=t.last?Math.round(t.target/t.last*100-100):null;
+  let sub=dAvg==null?'Belum ada history pembelian.':`${dAvg>=0?'Naik':'Turun'} ${Math.abs(dAvg)}% dari rata-rata 3 bulan (${rpS(t.avg3)})`+(dLast!=null?` · ${dLast>=0?'naik':'turun'} ${Math.abs(dLast)}% dari ${mLabel(lastKey)}`:'');
+  if(dLast!=null&&dLast<=-(100-TURUN))add('info',`<b>Target turun dari ${mLabel(lastKey)}: barang masuk kemungkinan lebih sedikit.</b>`,'Sampaikan ke dealer dari awal bulan dan prioritaskan barang ke dealer bertarget yang belanjanya paling konsisten.');
+  else if(dAvg!=null&&dAvg>lim[0]-100)add('mid',`<b>Target naik ${dAvg}% dari rata-rata: barang masuk kemungkinan lebih banyak.</b>`,`Butuh tambahan ±${rpS(t.target-t.avg3)}/bulan. Pastikan dealer sanggup menyerap (limit kredit, sisa stok) sebelum barang dikirim.`);
+  const heavy=L.filter(d=>d.label==='terlalu_berat'||(d.above_peak&&d.label!=='tidak_aktif')).sort((a,b)=>(b.target-b.avg3)-(a.target-a.avg3));
+  const posGap=L.reduce((s,d)=>s+Math.max(0,d.target-d.avg3),0),hGap=heavy.reduce((s,d)=>s+Math.max(0,d.target-d.avg3),0);
+  if(heavy.length)add('bad',`<b>${heavy.length} dealer terlalu berat / di atas rekor</b>${posGap?` (${Math.round(hGap/posGap*100)}% dari kenaikan)`:''}: ${names(heavy)}`,'Konfirmasi ke ASH; kalau tidak ada rencana dealer, ajukan realokasi sebelum barang dikirim.');
+  const turun=L.filter(d=>isTurun(d)&&d.ratio!=null&&d.ratio<TURUN),room=turun.reduce((s,d)=>s+Math.max(0,d.avg3-d.target),0);
+  if(turun.length)add('info',`<b>${turun.length} dealer targetnya turun & di bawah kemampuan</b>: ${names(turun)}`,`Kemampuan ±${rpS(room)} di atas target: bahan minta tambahan alokasi ke ASH.`);
+  const nonA=L.filter(d=>d.label==='tidak_aktif'),baru=L.filter(d=>d.label==='baru');
+  if(nonA.length||baru.length)add('bad',`<b>${[nonA.length?nonA.length+' tidak aktif 3 bln':'',baru.length?baru.length+' belum pernah belanja':''].filter(Boolean).join(' · ')}</b>: ${names([...nonA,...baru])}`,'Kunjungi minggu ini; barang dialokasikan setelah ada konfirmasi order.');
+  const kat=L.filter(d=>d.label!=='baru'&&CATS.some(([k])=>d.cats[k].target>0&&!d.cats[k].peak));
+  if(kat.length)add('mid',`<b>${kat.length} dealer punya target kategori yang belum pernah masuk</b> (mis. Mac/ACC): ${names(kat)}`,'Kenalkan produk lewat display atau sample order kecil.');
+  const qs={aman:[],kurang:[],risiko:[],kritis:[]};L.forEach(d=>{const q=qvoStatus(d);if(q)qs[q.k].push(d)});const qn=Object.values(qs).reduce((s,x)=>s+x.length,0);
+  if(qn)add(qs.risiko.length||qs.kritis.length?'bad':qs.kurang.length?'mid':'good',`<b>QVO ${qn} dealer:</b> ${qs.aman.length} aman · ${qs.kurang.length} kurang sedikit · ${qs.risiko.length} berisiko${qs.kritis.length?' · '+qs.kritis.length+' kritis':''}`,(qs.risiko.length||qs.kritis.length)?`Prioritaskan order besar & sisihkan stok: ${names([...qs.kritis,...qs.risiko])}.`:'');
+  add('info',`<b>Ritme mingguan:</b> target ±${rpS(t.target*7/DAYS)}/minggu, biasanya ${rpS(t.avg3*7/30.4)}/minggu.`,'');
+  if(ELAPSED>0&&ELAPSED<1){const mtd=L.reduce((s,d)=>s+num(d.mtd),0),pr=t.target*ELAPSED,behind=L.filter(d=>num(d.mtd)<d.target*ELAPSED*0.8);add(mtd>=pr?'good':'bad',`<b>MTD ${rpS(mtd)}</b> vs prorata ${rpS(pr)} (${pctTxt(pr?mtd/pr*100:null)})`,behind.length&&ELAPSED>=0.2?`${behind.length} dealer tertinggal: ${names(behind.sort((a,b)=>(b.target*ELAPSED-num(b.mtd))-(a.target*ELAPSED-num(a.mtd))))}.`:'')}
+  const al=[];if(g.moved.length)al.push(`${g.moved.length} dealer jatahnya dipotong karena melebihi kemampuan (${names(g.moved,2)}), dialihkan ke ${g.extra.length} dealer yang masih punya ruang`);if(g.diff)al.push(`porsi target vs porsi history beda ≥5 poin di ${g.diff} dealer`);if(g.reserve>=0.5)al.push(`cadangan ${g.reserve.toLocaleString('id-ID',{maximumFractionDigits:1})}% untuk dealer yang konfirmasi order`);
+  add('info','<b>Usulan alokasi:</b> '+(al.length?al.join('; ')+'.':'mengikuti kontribusi target.'),'Lihat kolom Usulan alokasi di tabel Per Dealer. Cek kondisi pembayaran dealer secara manual.');
+  return `<div class="ta-an-blk"><p class="ta-an-hd"><b>${esc(g.salesman)}</b> · ${esc(g.depo)} · ${L.length} dealer · Target ${rpS(t.target)}<span class="sub">${sub}</span></p><ul class="ta-adv">${li.join('')}</ul></div>`;
+ }).join('');
+}
+
 document.getElementById('thLast').textContent='Bulan lalu ('+mLabel(lastKey)+')';
 document.getElementById('thLast2').textContent=mLabel(lastKey);
 const meta=[`Target <b>${mLabel(D.month)}</b>`,`history ${D.months.length?mLabel(D.months[0])+'–'+mLabel(lastKey):'–'}`];
 if(D.mtd_latest){const p=D.mtd_latest.split('-');meta.push(`MTD s/d <b>${+p[2]} ${MON[+p[1]-1]}</b>`)}
 document.getElementById('metaLine').innerHTML=meta.join(' · ');
+if(D.history_partial){const w=document.getElementById('taWarn'),b=D.billing_latest?D.billing_latest.split('-'):null;w.hidden=false;w.textContent=`Data billing di dashboard baru sampai ${b?+b[2]+' '+MON[+b[1]-1]+' '+b[0]:'–'}. ${mLabel(lastKey)} belum lengkap, jadi "Bulan lalu" dan rata-rata 3 bulan masih lebih kecil dari seharusnya — label kewajaran bisa terlalu berat. Upload billing terbaru dulu.`}
+const UPLOADED=D.uploaded_depos||[...new Set(D.dealers.map(d=>d.depo))];
 const lu=document.getElementById('lastUpload');if(lu){const d=new Date(lu.dataset.utc);lu.textContent=d.toLocaleString('id-ID',{timeZone:'Asia/Jakarta',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})+' WIB'}
 
 const inScope=d=>depo==='ALL'||d.depo===depo;
 function agg(list){
- const t={n:list.length,target:0,last:0,avg3:0,counts:{}};
- list.forEach(d=>{t.target+=d.target;t.last+=d.last;t.avg3+=d.avg3;t.counts[d.label]=(t.counts[d.label]||0)+1});
+ const t={n:list.length,target:0,last:0,avg3:0,bo:0,qvo:0,counts:{}};
+ list.forEach(d=>{t.target+=num(d.target);t.last+=num(d.last);t.avg3+=num(d.avg3);if(d.bo>0)t.bo++;if(d.qvo>0)t.qvo++;t.counts[d.label]=(t.counts[d.label]||0)+1});
  t.vsLast=t.last?t.target/t.last*100:null;t.vsAvg=t.avg3?t.target/t.avg3*100:null;return t;
 }
 function mixBar(counts,n){
@@ -159,18 +257,18 @@ function legend(counts){return `<div class="ta-legend">${ORDER.filter(k=>counts[
 
 function kpis(){
  const list=D.dealers.filter(inScope),t=agg(list);
- const heavy=(t.counts.terlalu_berat||0)+(t.counts.tidak_aktif||0);
+ const nol=t.counts.nol||0,aktif=t.n-nol,mix={...t.counts};delete mix.nol;
  const lv=labelOf(t.vsAvg);
  document.getElementById('kpis').innerHTML=
- `<div class="ta-kpi main"><div class="ta-kpi-lbl">Target ASH · ${esc(depo==='ALL'?'Semua depo':depo)}</div><div class="ta-kpi-big">${rpS(t.target)}</div><div class="ta-kpi-foot">${t.n} dealer bertarget · ${mLabel(D.month)}</div></div>`+
+ `<div class="ta-kpi main"><div class="ta-kpi-lbl">Target ASH · ${esc(depo==='ALL'?'Semua depo':depo)}</div><div class="ta-kpi-big">${rpS(t.target)}</div><div class="ta-kpi-foot">${aktif} dealer bertarget${nol?` (+${nol} target 0)`:''} · ${mLabel(D.month)}<br>Target BO <b style="color:#fff">${t.bo}</b> dealer · QVO <b style="color:#fff">${t.qvo}</b> dealer</div></div>`+
  `<div class="ta-kpi"><div class="ta-kpi-lbl">vs Bulan lalu (${mLabel(lastKey)})</div><div class="ta-kpi-big">${pctTxt(t.vsLast)}</div><div class="ta-kpi-foot">Pembelian dealer ini bulan lalu: ${rpS(t.last)}</div></div>`+
  `<div class="ta-kpi"><div class="ta-kpi-lbl">vs Rata-rata 3 bulan</div><div class="ta-kpi-big"><span class="ta-pct ${lv||''}">${pctTxt(t.vsAvg)}</span></div><div class="ta-kpi-foot">Rata-rata ${D.recent.map(mShort).join('–')}: ${rpS(t.avg3)}</div></div>`+
- `<div class="ta-kpi"><div class="ta-kpi-lbl">Kewajaran per dealer</div><div class="ta-kpi-big">${t.counts.wajar||0}<span style="font-size:15px;color:var(--muted);font-weight:800"> / ${t.n} wajar</span></div>${mixBar(t.counts,t.n||1)}${legend(t.counts)}</div>`;
+ `<div class="ta-kpi"><div class="ta-kpi-lbl">Kewajaran per dealer</div><div class="ta-kpi-big">${t.counts.wajar||0}<span style="font-size:15px;color:var(--muted);font-weight:800"> / ${aktif} wajar</span></div>${mixBar(mix,aktif||1)}${legend(mix)}</div>`;
 }
 
 function sumRow(name,list,cls,sub){
  const t=agg(list),lv=labelOf(t.vsAvg);
- return `<tr class="${cls||''}">${td('',esc(name)+(sub?`<span class="ta-small">${esc(sub)}</span>`:''))}${td('Dealer',t.n,'r')}${td('Target ASH',rp(t.target),'r')}${td('Bulan lalu',rp(t.last),'r')}${td('Rata-rata 3 bln',rp(t.avg3),'r')}${td('vs bulan lalu',pctTxt(t.vsLast),'r')}${td('vs rata-rata',`<span class="ta-pct ${cls==='tot'?'':(lv||'')}">${pctTxt(t.vsAvg)}</span>`,'r')}${td('Kewajaran',`<div class="ta-kw">${mixBar(t.counts,t.n||1)}<span class="ta-small">${ORDER.filter(k=>t.counts[k]).map(k=>LABELS[k]+' '+t.counts[k]).join(' · ')}</span></div>`)}</tr>`;
+ return `<tr class="${cls||''}">${td('',esc(name)+(sub?`<span class="ta-small">${esc(sub)}</span>`:''))}${td('Dealer',t.n,'r')}${td('BO',t.bo,'r')}${td('QVO',t.qvo,'r')}${td('Target ASH',rp(t.target),'r')}${td('Bulan lalu',rp(t.last),'r')}${td('Rata-rata 3 bln',rp(t.avg3),'r')}${td('vs bulan lalu',pctTxt(t.vsLast),'r')}${td('vs rata-rata',`<span class="ta-pct ${cls==='tot'?'':(lv||'')}">${pctTxt(t.vsAvg)}</span>`,'r')}${td('Kewajaran',`<div class="ta-kw">${mixBar(t.counts,t.n||1)}<span class="ta-small">${ORDER.filter(k=>t.counts[k]).map(k=>LABELS[k]+' '+t.counts[k]).join(' · ')}</span></div>`)}</tr>`;
 }
 function summary(){
  const depos=depo==='ALL'?D.depos:[depo];let html='';
@@ -182,17 +280,19 @@ function summary(){
   sales.forEach(s=>{html+=sumRow('↳ '+s,list.filter(d=>d.salesman===s),'')});
  });
  const missing=D.depos.filter(dp=>!D.dealers.some(d=>d.depo===dp));
- if(depo==='ALL')html+=sumRow('Total',D.dealers,'tot');
- document.querySelector('#sumTable tbody').innerHTML=html;
+ if(depo==='ALL'&&html)html+=sumRow('Total',D.dealers,'tot');
+ document.querySelector('#sumTable tbody').innerHTML=html||`<tr><td colspan="10" class="ta-empty">Belum ada target ASH untuk depo ${esc(depo)} di ${mLabel(D.month)}.</td></tr>`;
  document.getElementById('sumNote').textContent='Target vs rata-rata 3 bulan dipakai sebagai patokan utama; bulan lalu bisa naik-turun karena program/stok.'+(missing.length?` Belum ada target untuk: ${missing.join(', ')}.`:'');
 }
 
 function checks(){
- const high=D.dealers.filter(d=>inScope(d)&&(d.label==='terlalu_berat'||d.label==='tidak_aktif'))
+ const high=D.dealers.filter(d=>inScope(d)&&(d.label==='terlalu_berat'||d.label==='tidak_aktif'||d.label==='baru'))
   .map(d=>({...d,gap:d.target-d.avg3})).sort((a,b)=>b.gap-a.gap);
- document.getElementById('checkHigh').innerHTML=high.length?high.slice(0,15).map(d=>`<li><div><b>${esc(d.dealer)}</b><div class="why">${esc(d.depo)} · ${esc(d.salesman)} · ${d.label==='tidak_aktif'?'tidak belanja '+D.recent.map(mShort).join('–')+(d.peak?' (terakhir tertinggi '+rpS(d.peak)+' di '+mLabel(d.peak_month)+')':''):'rata-rata 3 bln '+rpS(d.avg3)+' · tertinggi '+rpS(d.peak)}</div></div><div class="amt">${rpS(d.target)}<div class="why">${d.ratio!=null?pctTxt(d.ratio)+' dari rata-rata':'—'}</div></div></li>`).join('')+(high.length>15?`<li><span class="why">+${high.length-15} dealer lain — lihat tabel Per Dealer (filter Terlalu berat / Tidak aktif).</span></li>`:''):'<li><span class="why">Tidak ada. Semua target masih dalam batas history.</span></li>';
+ document.getElementById('checkHigh').innerHTML=high.length?high.slice(0,15).map(d=>`<li><div><b>${esc(d.dealer)}</b><div class="why">${esc(d.depo)} · ${esc(d.salesman)} · ${d.label==='baru'?'belum pernah belanja '+(D.months.length?mLabel(D.months[0])+'–'+mLabel(lastKey):''):d.label==='tidak_aktif'?'tidak belanja '+D.recent.map(mShort).join('–')+(d.peak?' (terakhir tertinggi '+rpS(d.peak)+' di '+mLabel(d.peak_month)+')':''):'rata-rata 3 bln '+rpS(d.avg3)+' · tertinggi '+rpS(d.peak)}</div></div><div class="amt">${rpS(d.target)}<div class="why">${d.ratio!=null?pctTxt(d.ratio)+' dari rata-rata':'—'}</div></div></li>`).join('')+(high.length>15?`<li><span class="why">+${high.length-15} dealer lain — lihat tabel Per Dealer (filter Terlalu berat / Tidak aktif / Tidak ada history).</span></li>`:''):'<li><span class="why">Tidak ada. Semua target masih dalam batas history.</span></li>';
  const miss=D.untargeted.filter(inScope);
- document.getElementById('checkMissing').innerHTML=miss.length?miss.slice(0,15).map(d=>`<li><div><b>${esc(d.dealer)}</b><div class="why">${esc(d.depo)} · ${esc(d.salesman)} · BP ${esc(d.bp)} · belanja ${d.active_months} dari 3 bulan</div></div><div class="amt">${rpS(d.avg3)}<div class="why">rata-rata/bulan</div></div></li>`).join('')+(miss.length>15?`<li><span class="why">+${miss.length-15} dealer lain.</span></li>`:''):'<li><span class="why">Tidak ada. Semua dealer rutin sudah diberi target.</span></li>';
+ const notUp=D.depos.filter(dp=>!UPLOADED.includes(dp)&&(depo==='ALL'||depo===dp));
+ document.getElementById('missNote').textContent=`Dealer area yang belanja minimal 2 dari 3 bulan terakhir (${D.recent.map(mLabel).join(', ')}) tapi tidak ada di file ASH.`+(notUp.length?` Depo yang belum ada file targetnya (${notUp.join(', ')}) belum dicek.`:'');
+ document.getElementById('checkMissing').innerHTML=(depo!=='ALL'&&notUp.length)?'<li><span class="why">Belum ada file target ASH untuk depo ini.</span></li>':miss.length?miss.slice(0,15).map(d=>`<li><div><b>${esc(d.dealer)}</b><div class="why">${esc(d.depo)} · ${esc(d.salesman)} · BP ${esc(d.bp)} · belanja ${d.active_months} dari 3 bulan</div></div><div class="amt">${rpS(d.avg3)}<div class="why">rata-rata/bulan</div></div></li>`).join('')+(miss.length>15?`<li><span class="why">+${miss.length-15} dealer lain.</span></li>`:''):'<li><span class="why">Tidak ada. Semua dealer rutin sudah diberi target.</span></li>';
 }
 
 function spark(series,target){
@@ -215,12 +315,17 @@ function detail(d){
  if(d.above_peak)notes.push(`Target melebihi bulan tertinggi dealer ini (${rpS(d.peak)} di ${mLabel(d.peak_month)}).`);
  notes.push(`Aktif belanja ${d.active_months} dari ${D.months.length} bulan.`);
  notes.push(`Target BO ${d.bo?'✓':'–'} · QVO ${d.qvo?'✓':'–'}.`);
- return `<div class="ta-detail-grid"><div class="ta-detail-sec"><p class="ta-detail-ttl">Per kategori</p><table class="ta-mini"><thead><tr><th>Kategori</th><th>Target</th><th>${mLabel(lastKey)}</th><th>Rata-rata 3 bln</th><th>Tertinggi</th><th>vs rata-rata</th>${cols}</tr></thead><tbody>${rows}</tbody></table><p class="ta-note" style="margin:10px 0 0">${notes.join(' ')}</p></div><div class="ta-detail-sec"><p class="ta-detail-ttl">History per bulan</p><div class="ta-hbars">${bars}</div></div></div>`;
+ const adv=advice(d),A=ALLOC[d.bp],f1=v=>v.toLocaleString('id-ID',{maximumFractionDigits:1})+'%';
+ const advHtml=adv.length?`<div class="ta-detail-sec"><p class="ta-detail-ttl">Rekomendasi</p><ul class="ta-adv">${adv.map(x=>`<li class="${x.cls}"><b>${x.t}</b><span class="act">${x.a}</span></li>`).join('')}${A?`<li class="info"><b>Usulan alokasi ${A.active?f1(A.pct):'menunggu konfirmasi order'}</b><span class="act">Porsi target ${f1(A.tShare)} · porsi history ${f1(A.hShare)} · kemampuan ±${rpS(A.cap)}/bulan${A.floor?' · jatah minimum QVO Rp 45,05 Jt':''}${A.capped?' · dipotong karena target melebihi kemampuan':''}${A.extra>1?` · dapat tambahan ±${rpS(A.extra)} dari dealer lain`:''}.</span></li>`:''}</ul></div>`:'';
+ return `<div class="ta-detail-grid">${advHtml}<div class="ta-detail-sec"><p class="ta-detail-ttl">Per kategori</p><div class="ta-mini-wrap"><table class="ta-mini"><thead><tr><th>Kategori</th><th>Target</th><th>${mLabel(lastKey)}</th><th>Rata-rata 3 bln</th><th>Tertinggi</th><th>vs rata-rata</th>${cols}</tr></thead><tbody>${rows||'<tr><td colspan="7">Tidak ada data kategori.</td></tr>'}</tbody></table></div><p class="ta-note" style="margin:10px 0 0">${notes.join(' ')}</p></div><div class="ta-detail-sec"><p class="ta-detail-ttl">History per bulan</p><div class="ta-hbars">${bars}</div></div></div>`;
 }
 
 function filters(){
  const list=D.dealers.filter(inScope),counts={};list.forEach(d=>counts[d.label]=(counts[d.label]||0)+1);
+ const qvoN=list.filter(d=>d.qvo>0).length;counts.qvo=qvoN;
  const chips=[['ALL','Semua',list.length],...ORDER.filter(k=>counts[k]).map(k=>[k,LABELS[k],counts[k]])];
+ if(qvoN)chips.push(['qvo','Target QVO',qvoN]);
+ const turunN=list.filter(isTurun).length;counts.turun=turunN;if(turunN)chips.push(['turun','Target turun',turunN]);
  if(filter!=='ALL'&&!counts[filter])filter='ALL';
  document.getElementById('filters').innerHTML=chips.map(([k,l,n])=>`<button type="button" class="ta-chip${filter===k?' active':''}" data-f="${k}">${l} · ${n}</button>`).join('')+`<input class="ta-search" type="search" placeholder="Cari dealer / BP" value="${esc(query)}" aria-label="Cari dealer">`;
  document.querySelectorAll('#filters [data-f]').forEach(b=>b.addEventListener('click',()=>{filter=b.dataset.f;filters();dealers()}));
@@ -229,21 +334,24 @@ function filters(){
 
 function dealers(){
  const q=query.trim().toLowerCase();
- const list=D.dealers.filter(d=>inScope(d)&&(filter==='ALL'||d.label===filter)&&(!q||d.dealer.toLowerCase().includes(q)||d.bp.includes(q)));
- const span=D.mtd_latest?9:8;
+ const list=D.dealers.filter(d=>inScope(d)&&(filter==='ALL'||(filter==='qvo'?d.qvo>0:filter==='turun'?isTurun(d):d.label===filter))&&(!q||String(d.dealer).toLowerCase().includes(q)||String(d.bp).includes(q)));
+ const span=D.mtd_latest?10:9;
  let html='',cur=null;
  list.forEach(d=>{
   if(depo==='ALL'&&d.depo!==cur){cur=d.depo;html+=`<tr class="sum"><td colspan="${span}">${esc(cur)}</td></tr>`}
-  html+=`<tr class="click${openBp===d.bp?' open':''}" data-bp="${esc(d.bp)}">${td('',`<div class="ta-name">${esc(d.dealer)}<span class="ta-small">BP ${esc(d.bp)} · ${esc(d.salesman)}${d.salesman_source==='depo'?' <i title="Belum pernah belanja: ikut salesman aktif di depo ini">(perkiraan)</i>':''}</span></div>`)}${td('Target ASH',rp(d.target),'r')}${td(mLabel(lastKey),rp(d.last),'r')}${td('Rata-rata 3 bln',rp(d.avg3),'r')}${td('Tertinggi',d.peak?`${rp(d.peak)}<span class="ta-small">${mLabel(d.peak_month)}</span>`:'–','r')}${td('vs rata-rata',`<span class="ta-pct ${d.label}">${pctTxt(d.ratio)}</span>`,'r')}${td('Kewajaran',`<span class="ta-pill ${d.label}">${LABELS[d.label]}</span>${d.above_peak&&d.label!=='tidak_aktif'?'<span class="ta-flag">di atas rekor</span>':''}`)}${td('History',spark(d.history,d.target))}${D.mtd_latest?td('MTD',rp(d.mtd),'r'):''}</tr>`;
-  if(openBp===d.bp)html+=`<tr class="ta-detail"><td colspan="${span}">${detail(d)}</td></tr>`;
+  html+=`<tr class="click${openBp===String(d.bp)?' open':''}" data-bp="${esc(d.bp)}" tabindex="0" aria-expanded="${openBp===String(d.bp)}">${td('',`<div class="ta-name">${esc(d.dealer)}${d.bo>0?'<i class="ta-tag" title="Ada target BO">BO</i>':''}${d.qvo>0?'<i class="ta-tag" title="Ada target QVO">QVO</i>':''}<span class="ta-small">BP ${esc(d.bp)} · ${esc(d.salesman)}${d.salesman_source==='depo'?' <i title="Belum pernah belanja: ikut salesman aktif di depo ini">(perkiraan)</i>':''}</span></div>`)}${td('Target ASH',rp(d.target),'r')}${td(mLabel(lastKey),rp(d.last),'r')}${td('Rata-rata 3 bln',rp(d.avg3),'r')}${td('Tertinggi',d.peak?`${rp(d.peak)}<span class="ta-small">${mLabel(d.peak_month)}</span>`:'–','r')}${td('vs rata-rata',`<span class="ta-pct ${d.label}">${pctTxt(d.ratio)}</span>`,'r')}${td('Kewajaran',`<span class="ta-pill ${d.label}">${LABELS[d.label]}</span>${d.above_peak&&d.label!=='tidak_aktif'?'<span class="ta-flag">di atas rekor</span>':''}`)}${td('Usulan alokasi',(()=>{const A=ALLOC[d.bp];if(!A)return '–';if(!A.active)return '<span class="ta-small" style="margin:0">setelah order</span>';return `<span class="ta-alloc">${A.pct.toLocaleString('id-ID',{maximumFractionDigits:1})}%</span>${A.capped?'<span class="ta-small">dipotong</span>':A.extra>1?'<span class="ta-small">+tambahan</span>':''}`})(),'r')}${td('History',spark(d.history,d.target))}${D.mtd_latest?td('MTD',rp(d.mtd),'r'):''}</tr>`;
+  if(openBp===String(d.bp))html+=`<tr class="ta-detail"><td colspan="${span}">${detail(d)}</td></tr>`;
  });
  document.querySelector('#dealerTable tbody').innerHTML=html||`<tr><td colspan="${span}" class="ta-empty">Tidak ada dealer.</td></tr>`;
- document.querySelectorAll('#dealerTable tr[data-bp]').forEach(tr=>tr.addEventListener('click',()=>{openBp=openBp===tr.dataset.bp?null:tr.dataset.bp;dealers()}));
 }
+const dealerBody=document.querySelector('#dealerTable tbody');
+function toggleRow(tr){const bp=tr.dataset.bp;openBp=openBp===bp?null:bp;dealers();const again=dealerBody.querySelector(`tr[data-bp="${CSS.escape(bp)}"]`);if(again)again.focus()}
+dealerBody.addEventListener('click',e=>{const tr=e.target.closest('tr[data-bp]');if(tr)toggleRow(tr)});
+dealerBody.addEventListener('keydown',e=>{const tr=e.target.closest('tr[data-bp]');if(tr&&e.target===tr&&(e.key==='Enter'||e.key===' ')){e.preventDefault();toggleRow(tr)}});
 
-function setDepo(d){depo=d;openBp=null;document.querySelectorAll('[data-depo]').forEach(b=>b.classList.toggle('active',b.dataset.depo===d));render()}
+function setDepo(d){depo=d;openBp=null;document.querySelectorAll('[data-depo]').forEach(b=>{const on=b.dataset.depo===d;b.classList.toggle('active',on);b.setAttribute('aria-selected',on)});render()}
 document.querySelectorAll('[data-depo]').forEach(b=>b.addEventListener('click',()=>setDepo(b.dataset.depo)));
-function render(){kpis();summary();checks();filters();dealers()}
+function render(){kpis();analysis();summary();checks();filters();dealers()}
 render();
 })();
 </script>{% endif %}{% endblock %}

@@ -6650,7 +6650,7 @@ def parse_target_analysis_upload(stream):
                      'DEVICE TOTAL, ACC TOTAL, MAC TOTAL (format Target Breakdown ASH).')
 
 
-def _ta_label(target, last, avg3, has_history):
+def _ta_label(target, avg3, has_history):
     if target <= 0:
         return 'nol', None
     if avg3 <= 0:
@@ -6758,9 +6758,14 @@ def build_target_analysis(month):
     first_key = earliest.strftime('%Y-%m') if earliest else month
     months = [m for m in previous_month_keys(month, TARGET_ANALYSIS_HISTORY_MONTHS) if m >= first_key]
     recent = months[-3:]
+    # Rata-rata 3 bulan dibagi jumlah bulan yang benar-benar ada (history DB < 3 bulan).
+    n3 = len(recent) or 1
     start = month_range(months[0])[0] if months else month_range(month)[0]
     end = month_range(month)[1]
+    recent_start = month_range(recent[0])[0] if recent else month_range(month)[0]
     target_bps = {normalize_bp(t.bp) for t in targets}
+    # Depo yang sudah ada file targetnya; dealer tanpa target hanya dicek di depo ini.
+    uploaded_depos = {canonical_depo(t.depo) for t in targets}
 
     # Ringkas di database per tanggal × salesman × dealer × kategori (transfer kecil).
     amount = db.func.sum(Billing.nett_amount).label('amount')
@@ -6770,6 +6775,8 @@ def build_target_analysis(month):
     ).filter(
         Billing.billing_date >= start, Billing.billing_date <= end,
         Billing.category.in_(TARGET_ANALYSIS_CATS),
+        # 12 bulan hanya untuk dealer bertarget; dealer lain cukup 3 bulan terakhir + MTD.
+        or_(Billing.sold_to_code.in_(list(target_bps)), Billing.billing_date >= recent_start),
     ).group_by(Billing.billing_date, Billing.salesman, Billing.sold_to_code, Billing.sold_to_name,
                Billing.cust_location, Billing.category).all()
 
@@ -6802,12 +6809,14 @@ def build_target_analysis(month):
         if canonical_salesman(owner) not in area:
             continue
         depo = BUDGET_DEALER_DEPO_OVERRIDE.get(bp, depo)
-        if depo not in TARGET_ANALYSIS_DEPOS:
+        if depo not in TARGET_ANALYSIS_DEPOS or depo not in uploaded_depos:
             continue
-        o = others.setdefault(bp, dict(bp=bp, dealer=normalize_text(r.sold_to_name), depo=depo,
-                                       salesman=canonical_salesman(owner),
-                                       months={k: 0.0 for k in recent}))
+        o = others.setdefault(bp, dict(bp=bp, dealer=normalize_text(r.sold_to_name),
+                                       months={k: 0.0 for k in recent}, owners={}))
         o['months'][m] += value
+        # Salesman & depo dealer = yang nilai belanjanya paling besar di 3 bulan terakhir.
+        okey = (canonical_salesman(owner), depo)
+        o['owners'][okey] = o['owners'].get(okey, 0.0) + value
 
     owners = _ta_resolve_salesmen(month, {normalize_bp(t.bp): canonical_depo(t.depo) for t in targets})
     dealers = []
@@ -6820,17 +6829,17 @@ def build_target_analysis(month):
         tgt_total = sum(tgt.values())
         totals = [sum(h[m].values()) for m in months]
         last = totals[-1] if totals else 0.0
-        avg3 = sum(totals[-3:]) / 3 if months else 0.0
+        avg3 = sum(totals[-3:]) / n3 if months else 0.0
         peak_val, peak_month = 0.0, None
         for m, v in zip(months, totals):
             if v > peak_val:
                 peak_val, peak_month = v, m
         has_history = any(v > 0 for v in totals)
-        label, ratio = _ta_label(tgt_total, last, avg3, has_history)
+        label, ratio = _ta_label(tgt_total, avg3, has_history)
         cats = {}
         for c in TARGET_ANALYSIS_CATS:
             series = [h[m][c] for m in months]
-            c_avg3 = sum(series[-3:]) / 3 if months else 0.0
+            c_avg3 = sum(series[-3:]) / n3 if months else 0.0
             cats[c] = dict(target=tgt[c], last=series[-1] if series else 0.0, avg3=c_avg3,
                            peak=max(series) if series else 0.0,
                            ratio=(tgt[c] / c_avg3 * 100) if c_avg3 > 0 and tgt[c] > 0 else None,
@@ -6840,7 +6849,6 @@ def build_target_analysis(month):
             salesman_source=owner_source,
             target=tgt_total, bo=int(t.bo_target or 0), qvo=int(t.qvo_target or 0),
             last=last, avg3=avg3, peak=peak_val, peak_month=peak_month,
-            vs_last=(tgt_total / last * 100) if last > 0 else None,
             ratio=ratio, label=label, above_peak=has_history and tgt_total > peak_val,
             active_months=sum(1 for v in totals if v > 0),
             history=totals, mtd=sum(h[month].values()), cats=cats,
@@ -6853,17 +6861,27 @@ def build_target_analysis(month):
         vals = [o['months'][k] for k in recent]
         active = sum(1 for v in vals if v > 0)
         if active >= 2:
-            untargeted.append(dict(bp=o['bp'], dealer=o['dealer'], depo=o['depo'], salesman=o['salesman'],
-                                   last=vals[-1], avg3=sum(vals) / 3, active_months=active, history=vals))
+            (owner, depo), _ = max(o['owners'].items(), key=lambda kv: kv[1])
+            untargeted.append(dict(bp=o['bp'], dealer=o['dealer'], depo=depo, salesman=owner,
+                                   last=vals[-1], avg3=sum(vals) / n3, active_months=active, history=vals))
     untargeted.sort(key=lambda d: -d['avg3'])
 
     last_upload = (TargetAnalysisRow.query.filter_by(month=month)
                    .order_by(TargetAnalysisRow.uploaded_at.desc()).first())
     files = sorted({t.source_file for t in targets if t.source_file})
+    # Bulan terakhir history belum lengkap kalau billing di database belum sampai akhir bulan itu
+    # (toleransi 2 hari untuk tanggal merah/akhir pekan).
+    billing_latest = db.session.query(db.func.max(Billing.billing_date)).scalar()
+    history_partial = bool(months) and (
+        billing_latest is None or billing_latest < month_range(months[-1])[1] - timedelta(days=2))
     return dict(
         month=month, months=months, recent=recent, depos=list(TARGET_ANALYSIS_DEPOS),
         limits=list(TARGET_ANALYSIS_LIMITS), dealers=dealers, untargeted=untargeted,
         mtd_latest=latest.isoformat() if latest else None, files=files,
+        uploaded_depos=[d for d in TARGET_ANALYSIS_DEPOS if d in uploaded_depos],
+        history_partial=history_partial,
+        qvo_threshold=QVO_THRESHOLD,
+        billing_latest=billing_latest.isoformat() if billing_latest else None,
         uploaded_at=last_upload.uploaded_at.strftime('%Y-%m-%dT%H:%M:%SZ') if last_upload else None,
         uploaded_by=last_upload.uploaded_by if last_upload else None,
     )
@@ -6915,6 +6933,9 @@ def target_analysis_upload():
     actor = session.get('username') or ''
     notes = []
     try:
+        # Baca semua file dulu, baru hapus + simpan sekali. Kalau beberapa file berisi depo
+        # yang sama (mis. dipecah per salesman), file berikutnya tidak menghapus file sebelumnya.
+        combined = {}
         for upload in files:
             if not upload.filename.lower().endswith(('.xlsx', '.xlsm')):
                 raise ValueError(f'{upload.filename}: gunakan file Excel (.xlsx).')
@@ -6925,23 +6946,29 @@ def target_analysis_upload():
             except Exception:
                 raise ValueError(f'{upload.filename}: file tidak bisa dibaca.')
             depos = sorted({d['depo'] for d in parsed.values()})
-            # Upload ulang mengganti data depo yang sama di bulan itu (depo lain tetap).
-            TargetAnalysisRow.query.filter(TargetAnalysisRow.month == month,
-                                           TargetAnalysisRow.depo.in_(depos)).delete(synchronize_session=False)
-            TargetAnalysisRow.query.filter(TargetAnalysisRow.month == month,
-                                           TargetAnalysisRow.bp.in_(list(parsed))).delete(synchronize_session=False)
-            for d in parsed.values():
-                db.session.add(TargetAnalysisRow(
-                    month=month, depo=d['depo'], bp=d['bp'], dealer=d['dealer'], salesman=d['salesman'],
-                    device_target=d['device'], macbook_target=d['mac'], acc_target=d['acc'],
-                    bo_target=d['bo'], qvo_target=d['qvo'], source_file=upload.filename[:255],
-                    uploaded_at=stamp, uploaded_by=actor))
+            overlap = sorted(combined[bp]['dealer'] for bp in parsed if bp in combined)
+            for bp, d in parsed.items():
+                combined[bp] = dict(d, source_file=upload.filename[:255])
             per_depo = ', '.join(f'{dp} {sum(1 for d in parsed.values() if d["depo"] == dp)} dealer' for dp in depos)
             total = sum(d['device'] + d['acc'] + d['mac'] for d in parsed.values())
             skipped = f' (dilewati: {", ".join(info["skipped"])})' if info['skipped'] else ''
             if info['duplicates']:
                 skipped += f' — BP muncul 2x di file, targetnya dijumlahkan: {", ".join(info["duplicates"])}'
+            if overlap:
+                skipped += f' — BP juga ada di file sebelumnya, dipakai file ini: {", ".join(overlap)}'
             notes.append(f'{upload.filename}: {per_depo}, total {rupiah(total)}{skipped}')
+        # Upload ulang mengganti data depo yang sama di bulan itu (depo lain tetap).
+        depos = sorted({d['depo'] for d in combined.values()})
+        TargetAnalysisRow.query.filter(TargetAnalysisRow.month == month,
+                                       TargetAnalysisRow.depo.in_(depos)).delete(synchronize_session=False)
+        TargetAnalysisRow.query.filter(TargetAnalysisRow.month == month,
+                                       TargetAnalysisRow.bp.in_(list(combined))).delete(synchronize_session=False)
+        for d in combined.values():
+            db.session.add(TargetAnalysisRow(
+                month=month, depo=d['depo'], bp=d['bp'], dealer=d['dealer'], salesman=d['salesman'],
+                device_target=d['device'], macbook_target=d['mac'], acc_target=d['acc'],
+                bo_target=d['bo'], qvo_target=d['qvo'], source_file=d['source_file'],
+                uploaded_at=stamp, uploaded_by=actor))
         db.session.commit()
         flash('Target ASH tersimpan untuk analisa (Target Master tidak berubah). ' + '; '.join(notes) + '.', 'success')
     except ValueError as exc:
