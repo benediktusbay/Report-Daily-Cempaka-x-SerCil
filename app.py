@@ -6904,13 +6904,16 @@ def build_target_analysis(month):
         okey = (canonical_salesman(owner), depo)
         o['owners'][okey] = o['owners'].get(okey, 0.0) + value
 
-    owners = _ta_resolve_salesmen(month, {normalize_bp(t.bp): canonical_depo(t.depo) for t in targets},
-                                  {normalize_bp(t.bp): t.salesman for t in targets if t.salesman})
+    # Salesman ikut SC NAME file ASH (pembagian target bulan ini). Salesman versi dashboard
+    # (Target Master -> billing -> perkiraan) disimpan sebagai pembanding: dealer pindah tangan.
+    owners = _ta_resolve_salesmen(month, {normalize_bp(t.bp): canonical_depo(t.depo) for t in targets})
     bp_checks = _ta_bp_checks(targets, area)
     dealers = []
     for t in targets:
         bp = normalize_bp(t.bp)
-        owner, owner_source = owners.get(bp, ('—', ''))
+        prev_owner, prev_source = owners.get(bp, ('', ''))
+        ash_owner = canonical_salesman(t.salesman) if t.salesman else ''
+        owner, owner_source = (ash_owner, 'ash') if ash_owner else (prev_owner or '—', prev_source)
         h = hist.get(bp) or empty()
         tgt = {'Device': float(t.device_target or 0), 'Macbook': float(t.macbook_target or 0),
                'ACC': float(t.acc_target or 0)}
@@ -6934,7 +6937,9 @@ def build_target_analysis(month):
                            history=series, mtd=h[month][c])
         dealers.append(dict(
             bp=bp, dealer=t.dealer, depo=canonical_depo(t.depo), salesman=owner,
-            salesman_source=owner_source, salesman_ash=canonical_salesman(t.salesman) if t.salesman else '',
+            salesman_source=owner_source, salesman_ash=ash_owner,
+            salesman_prev=prev_owner, salesman_prev_source=prev_source,
+            salesman_known=not ash_owner or ash_owner in area,
             target=tgt_total, bo=int(t.bo_target or 0), qvo=int(t.qvo_target or 0),
             last=last, avg3=avg3, peak=peak_val, peak_month=peak_month,
             ratio=ratio, label=label, above_peak=has_history and tgt_total > peak_val,
