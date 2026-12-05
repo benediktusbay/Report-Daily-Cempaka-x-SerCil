@@ -200,7 +200,7 @@ display:flex;flex-direction:column;gap:14px;font-size:13px;line-height:1.45;colo
       <div class="chips"><input type="text" class="search" id="logSearch" placeholder="Cari dealer…"><span id="logChips" class="chips"><button class="chip active" data-v="ALL">Semua</button><button class="chip" data-v="Visit">Visit</button><button class="chip" data-v="Call">Call</button></span></div></div>
       <div class="ts"><table class="pt" id="tbLog"></table></div></div>
 
-    <div class="panel"><div class="ph"><div><h2>Plan Terlewat</h2><span class="hint">Plan tanpa Visit di hari itu (hari cuti/sakit/izin tidak termasuk). "Hanya call" tetap terhitung terlewat.</span></div></div>
+    <div class="panel"><div class="ph"><div><h2>Plan Terlewat</h2><span class="hint">Plan yang tidak di-visit tepat di tanggalnya (hari cuti/sakit/izin tidak termasuk). Pindah hari dan "Hanya call" tetap terhitung tidak patuh.</span></div></div>
       <div class="ts"><table class="pt" id="tbMissed"></table></div></div>
 
     <div class="panel"><div class="ph"><div><h2>Kualitas Check-in</h2><span class="hint">Hanya baris bermasalah. Tetap dihitung, hanya ditandai untuk dicek.</span></div></div>
@@ -303,13 +303,23 @@ function build() {
     return { ...c, lag, amt: lag === 0 ? amt : 0, ecSame: lag === 0, ecWeek: lag != null && weekStart(addDays(c.d, lag)) === weekStart(c.d) }; };
   const UNITS = [...firstV.values(), ...firstC.values()].map(mkUnit);
 
+  // Pasangkan tiap visit "Pindah hari" ke SATU plan dealer itu di minggu yang sama yang tidak di-visit
+  // di tanggalnya (tanggal plan terdekat). Visit yang sudah memenuhi plan harinya tidak dipakai ulang.
+  const movedFor = new Map();
+  [...firstV.values()].filter(x => x.type === "Pindah hari").sort((a, b) => (a.d + a.t).localeCompare(b.d + b.t)).forEach(x => {
+    const cand = DATA.plans.filter(p => p.s === x.s && p.bp === x.bp && p.d !== x.d && weekStart(p.d) === weekStart(x.d)
+      && !firstV.has(p.s + "|" + p.d + "|" + p.bp) && !leave.has(p.s + "|" + p.d) && !movedFor.has(p.s + "|" + p.d + "|" + p.bp))
+      .sort((a, b) => Math.abs(parse(a.d) - parse(x.d)) - Math.abs(parse(b.d) - parse(x.d)));
+    if (cand.length) movedFor.set(cand[0].s + "|" + cand[0].d + "|" + cand[0].bp, x);
+  });
   const PLANS = DATA.plans.map(p => {
     const k = p.s + "|" + p.d + "|" + p.bp, lv = leave.get(p.s + "|" + p.d), v = firstV.get(k), c = firstC.get(k);
-    const status = lv ? "Cuti/sakit" : v ? "Terlaksana" : p.d > ASOF ? "Akan datang" : c ? "Hanya call" : "Terlewat";
-    let sameWeek = false;
-    if (status === "Terlewat" || status === "Hanya call") { const ws = weekStart(p.d);
-      sameWeek = [...firstV.values()].some(x => x.s === p.s && x.bp === p.bp && x.d !== p.d && weekStart(x.d) === ws); }
-    return { ...p, key: k, sales: p.s, dealer: DEALER[p.bp] || p.bp, status, visit: v, call: c, sameWeek };
+    // Patuh hanya jika di-visit tepat di tanggal plan. Visit ke dealer yang sama di hari lain
+    // pada minggu yang sama = Pindah hari (tidak patuh), langsung dihitung walau tanggal plan belum lewat.
+    const moved = v || lv ? null : movedFor.get(k) || null;
+    const status = lv ? "Cuti/sakit" : v ? "Terlaksana" : moved ? "Pindah hari" : p.d > ASOF ? "Akan datang" : c ? "Hanya call" : "Terlewat";
+    const cd = status === "Pindah hari" && p.d > ASOF ? moved.d : p.d; // tanggal dihitung
+    return { ...p, key: k, cd, sales: p.s, dealer: DEALER[p.bp] || p.bp, status, visit: v, call: c, moved, sameWeek: !!moved };
   });
   M = { leave, planDay, freq, CHK, firstV, firstC, UNITS, PLANS };
 }
@@ -335,7 +345,7 @@ const compColor = v => v == null ? "#94a3b8" : v >= 75 ? "#16a34a" : v < 50 ? "#
 const miniBar = v => `<span class="mini"><b class="num" style="color:${compColor(v)}">${fPct(v)}</b><span class="track"><i style="width:${Math.min(v || 0, 100)}%;background:${compColor(v)}"></i></span></span>`;
 const ecBadge = v => v == null ? `<span class="zero">–</span>` : `<span class="badge ${v >= 50 ? "g" : "r"}">${fPct(v)}</span>`;
 const depoBadge = d => `<span class="badge n">${esc(d)}</span>`;
-const statusBadge = s => `<span class="badge ${{ Terlaksana: "g", Terlewat: "r", "Hanya call": "v", "Cuti/sakit": "n", "Akan datang": "n" }[s]}">${s}</span>`;
+const statusBadge = s => `<span class="badge ${{ Terlaksana: "g", Terlewat: "r", "Pindah hari": "o", "Hanya call": "v", "Cuti/sakit": "n", "Akan datang": "n" }[s]}">${s}</span>`;
 
 // ---------------- generic table ----------------
 const SORT = {};
@@ -368,12 +378,12 @@ const depoOk = d => depoSel() === "ALL" || d === depoSel();
 
 function metrics(ids, r, depo) {
   const I = new Set(ids), dOk = depo ? (d => d === depo) : depoOk;
-  const plans = M.PLANS.filter(p => I.has(p.s) && dOk(p.depo) && inR(p.d, r) && p.status !== "Cuti/sakit");
+  const plans = M.PLANS.filter(p => I.has(p.s) && dOk(p.depo) && inR(p.cd, r) && p.status !== "Cuti/sakit" && p.status !== "Akan datang");
   const done = plans.filter(p => p.status === "Terlaksana").length;
   const chk = M.CHK.filter(c => I.has(c.s) && dOk(c.depo) && inR(c.d, r)), vis = chk.filter(c => c.a === "Visit"), cal = chk.filter(c => c.a === "Call");
   const units = M.UNITS.filter(u => I.has(u.s) && dOk(u.depo) && inR(u.d, r)), uV = units.filter(u => u.a === "Visit"), uC = units.filter(u => u.a === "Call");
   const leave = [...M.leave.keys()].filter(k => { const [s, d] = k.split("|"); return I.has(s) && inR(d, r); }).length;
-  return { plan: plans.length, done, missed: plans.length - done, onlyCall: plans.filter(p => p.status === "Hanya call").length, comp: pct(done, plans.length),
+  return { plan: plans.length, done, missed: plans.length - done, onlyCall: plans.filter(p => p.status === "Hanya call").length, movedPlan: plans.filter(p => p.status === "Pindah hari").length, comp: pct(done, plans.length),
     visit: vis.length, call: cal.length, extra: vis.filter(c => c.type === "Check-in tambahan").length,
     pindah: vis.filter(c => c.type === "Pindah hari").length, luar: vis.filter(c => c.type === "Di luar plan").length, leave,
     uV, uC, ecV: uV.filter(u => u.ecSame).length, ecC: uC.filter(u => u.ecSame).length,
@@ -404,7 +414,7 @@ function renderMon() {
     kpi("pin", "#eaf2ff", "#1769e8", "Visit", fInt(m.visit), `Pindah hari ${m.pindah} · luar plan ${m.luar}`) +
     kpi("phone", "#ede9fe", "#7c3aed", "Call", fInt(m.call), `EC Call ${fPct(m.ecCp)} · tidak dihitung PJP`) +
     kpi("target", "#fee2e2", "#b91c1c", "EC Visit hari sama", `<span style="color:${(m.ecVp ?? 0) >= 50 ? "#15803d" : "#b91c1c"}">${fPct(m.ecVp)}</span>`, `${m.ecV} dari ${m.uV.length} dealer · target 50%`, ecB, { v: m.ecVp, c: (m.ecVp ?? 0) >= 50 ? "#16a34a" : "#dc2626" }) +
-    kpi("cal", "#ffedd5", "#c2410c", "Plan terlewat", `<span style="color:${m.missed ? "#c2410c" : "inherit"}">${fInt(m.missed)}</span>`, `Hanya call ${m.onlyCall} · cuti/sakit ${m.leave} hari`) +
+    kpi("cal", "#ffedd5", "#c2410c", "Plan terlewat", `<span style="color:${m.missed ? "#c2410c" : "inherit"}">${fInt(m.missed)}</span>`, `Pindah hari ${m.movedPlan} · hanya call ${m.onlyCall} · cuti/sakit ${m.leave} hari`) +
     kpi("bar", "#eaf2ff", "#0b2545", "Sales dari EC", fRpS(m.sales), `EC Visit minggu sama: ${m.ecWeekV} dealer`);
 
   const rows = scopeSales().map(s => ({ id: s.id, name: s.name, depo: depoSel() === "ALL" ? s.depos.join(", ") : depoSel(), ...metrics([s.id], r) }));
@@ -453,7 +463,7 @@ function renderMon() {
 function selSales(id) { S.sel = S.sel === id ? null : id; render(); }
 function renderDetail(r) {
   const box = $("detail"); if (!S.sel || !SBY[S.sel]) { box.classList.remove("open"); return; }
-  const s = SBY[S.sel], plans = M.PLANS.filter(p => p.s === s.id && depoOk(p.depo) && inR(p.d, r)).sort((a, b) => b.d.localeCompare(a.d) || a.dealer.localeCompare(b.dealer));
+  const s = SBY[S.sel], plans = M.PLANS.filter(p => p.s === s.id && depoOk(p.depo) && inR(p.cd, r)).sort((a, b) => b.d.localeCompare(a.d) || a.dealer.localeCompare(b.dealer));
   box.classList.add("open");
   box.innerHTML = `<div style="display:flex;justify-content:space-between;margin-bottom:8px"><b>Plan &amp; realisasi: ${esc(s.name)}</b><button class="btn sm" onclick="PJP.selSales(${esc(JSON.stringify(s.id))})">Tutup</button></div>
     <div class="ts" style="max-height:300px"><table class="pt"><thead><tr><th>Tanggal</th><th>Dealer</th><th>Frek.</th><th>Status</th><th>Jam visit</th><th>Hasil visit</th></tr></thead><tbody>
@@ -522,13 +532,12 @@ function renderLog() {
 
 function renderMissed(r) {
   const ids = new Set(scopeSales().map(s => s.id));
-  const rows = M.PLANS.filter(p => (p.status === "Terlewat" || p.status === "Hanya call") && ids.has(p.s) && depoOk(p.depo) && inR(p.d, r))
+  const rows = M.PLANS.filter(p => ["Terlewat", "Hanya call", "Pindah hari"].includes(p.status) && ids.has(p.s) && depoOk(p.depo) && inR(p.cd, r))
     .map(p => { const i = dealerInfo(p.s, p.bp); return { ...p, st: i.qvo ? "BO + QVO" : i.bo ? "BO" : "Belum BO", pr: priority(p.s, p.bp).p }; });
   table("tbMissed", [
     { k: "d", h: "Tanggal", f: x => fDate(x.d) }, { k: "sales", h: "Salesman" }, { k: "depo", h: "Depo", f: x => depoBadge(x.depo) },
     { k: "dealer", h: "Dealer", f: x => `<b>${esc(x.dealer)}</b>` }, { k: "f", h: "Frek.", cls: "center" },
-    { k: "status", h: "Keterangan", f: x => x.status === "Hanya call" ? `<span class="badge v">Hanya call ${x.call.t}</span>` : `<span class="badge r">Tidak ada aktivitas</span>` },
-    { k: "sameWeek", h: "Di-visit minggu sama", cls: "center", v: x => +x.sameWeek, f: x => x.sameWeek ? '<span class="badge g">Ya</span>' : '<span class="badge r">Belum</span>' },
+    { k: "status", h: "Keterangan", f: x => x.status === "Pindah hari" ? `<span class="badge o">Pindah hari (visit ${fDateS(x.moved.d)})</span>` : x.status === "Hanya call" ? `<span class="badge v">Hanya call ${x.call.t}</span>` : `<span class="badge r">Tidak ada aktivitas</span>` },
     { k: "st", h: "Status BO/QVO", cls: "center", f: x => `<span class="badge ${x.st === "BO + QVO" ? "g" : x.st === "BO" ? "b" : "n"}">${x.st}</span>` },
     { k: "pr", h: "Prioritas", v: x => PR_RANK[x.pr], f: x => prBadge(x.pr) },
   ], rows, { k: "d", dir: "desc" });
@@ -559,6 +568,7 @@ function dealerCard(p, opts = {}) {
   let st;
   if (p.status === "Cuti/sakit") st = '<span class="badge n">Cuti/sakit</span>';
   else if (done) st = `<span class="badge g">✓ Visit ${done.t}</span>`;
+  else if (p.moved) st = `<span class="badge o">Pindah hari (visit ${fDateS(p.moved.d)})</span>`;
   else if (p.call) st = `<span class="badge v">Hanya call ${p.call.t}</span>`;
   else if (p.d < ASOF || (p.d === ASOF && p.d < TODAY)) st = '<span class="badge r">Terlewat</span>';
   else st = '<span class="badge n">Belum</span>';
@@ -581,7 +591,7 @@ function todayData() {
   const plans = M.PLANS.filter(p => p.s === s && p.d === d)
     .sort((a, b) => (!!a.visit - !!b.visit) || (PR_RANK[priority(a.s, a.bp).p] - PR_RANK[priority(b.s, b.bp).p]) || a.dealer.localeCompare(b.dealer));
   const ws = weekStart(d);
-  const catchUp = M.PLANS.filter(p => p.s === s && p.d >= ws && p.d < d && (p.status === "Terlewat" || p.status === "Hanya call") && !p.sameWeek && !M.firstV.get(s + "|" + d + "|" + p.bp));
+  const catchUp = M.PLANS.filter(p => p.s === s && p.d >= ws && p.d < d && (p.status === "Terlewat" || p.status === "Hanya call") && !M.firstV.get(s + "|" + d + "|" + p.bp));
   return { s, d, plans, catchUp };
 }
 function goDate(d) {
