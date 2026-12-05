@@ -400,7 +400,7 @@ function renderMon() {
   const compB = m.comp == null ? "" : m.comp >= 75 ? '<span class="badge g">Baik</span>' : m.comp < 50 ? '<span class="badge r">Perlu perhatian</span>' : '<span class="badge a">Cukup</span>';
   const ecB = m.ecVp == null ? "" : m.ecVp >= 50 ? '<span class="badge g">Capai target</span>' : '<span class="badge r">Di bawah 50%</span>';
   $("kpis").innerHTML =
-    kpi("check", "#dcfce7", "#15803d", "Kepatuhan PJP", `<span style="color:${compColor(m.comp)}">${fPct(m.comp)}</span>`, `${fInt(m.done)} dari ${fInt(m.plan)} plan (Visit)`, compB, { v: m.comp, c: compColor(m.comp) }) +
+    kpi("check", "#dcfce7", "#15803d", `<span title="Hanya kunjungan sesuai hari plan" style="cursor:help">Kepatuhan PJP <span class="zero">ⓘ</span></span>`, `<span style="color:${compColor(m.comp)}">${fPct(m.comp)}</span>`, `${fInt(m.done)} dari ${fInt(m.plan)} plan (Visit)`, compB, { v: m.comp, c: compColor(m.comp) }) +
     kpi("pin", "#eaf2ff", "#1769e8", "Visit", fInt(m.visit), `Pindah hari ${m.pindah} · luar plan ${m.luar}`) +
     kpi("phone", "#ede9fe", "#7c3aed", "Call", fInt(m.call), `EC Call ${fPct(m.ecCp)} · tidak dihitung PJP`) +
     kpi("target", "#fee2e2", "#b91c1c", "EC Visit hari sama", `<span style="color:${(m.ecVp ?? 0) >= 50 ? "#15803d" : "#b91c1c"}">${fPct(m.ecVp)}</span>`, `${m.ecV} dari ${m.uV.length} dealer · target 50%`, ecB, { v: m.ecVp, c: (m.ecVp ?? 0) >= 50 ? "#16a34a" : "#dc2626" }) +
@@ -412,7 +412,7 @@ function renderMon() {
     { k: "name", h: "Salesman", cls: "stick", f: x => `<b>${esc(x.name)}</b>${x.uV.length && !x.ecV ? ' <span class="badge o">EC 0</span>' : ""}` },
     { k: "depo", h: "Depo", f: x => depoBadge(x.depo) },
     { k: "plan", h: "Plan", cls: "right num gl" }, { k: "done", h: "Terlaksana", cls: "right num" }, { k: "missed", h: "Terlewat", cls: "right num" },
-    { k: "comp", h: "Kepatuhan", f: x => miniBar(x.comp) },
+    { k: "comp", h: '<span title="Hanya kunjungan sesuai hari plan">Kepatuhan ⓘ</span>', f: x => miniBar(x.comp) },
     { k: "visit", h: "Visit", cls: "right num gl" }, { k: "extra", h: "Check-in tambahan", cls: "right num" }, { k: "pindah", h: "Pindah hari", cls: "right num" }, { k: "luar", h: "Di luar plan", cls: "right num" },
     { k: "call", h: "Call", cls: "right num gl" }, { k: "ecC", h: "EC Call", cls: "right num" }, { k: "ecCp", h: "% EC Call", cls: "right", f: x => ecBadge(x.ecCp) },
     { k: "ecV", h: "EC Visit", cls: "right num gl" }, { k: "ecVp", h: "% EC Visit", cls: "right", f: x => ecBadge(x.ecVp) }, { k: "sales", h: "Sales EC", cls: "right num", f: x => x.sales ? fRp(x.sales) : `<span class="zero">Rp 0</span>` },
