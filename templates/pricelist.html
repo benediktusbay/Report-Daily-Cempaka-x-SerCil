@@ -473,7 +473,7 @@ body.price-customer .price-table.pl2 th.c-cap{width:55%}
       return '<button type="button" class="pl-chip'+(statusFilter===f[0]?' active':'')+'" data-filter="'+f[0]+'">'+f[1]+(f[0]==='all'?'':' <small>'+n+'</small>')+'</button>';
     }).join('');
     const groups=buildGroups(rows).filter(g=>g.series);
-    seriesNode.innerHTML=groups.length>1?'<button type="button" class="pl-chip'+(!seriesFilter?' active':'')+'" data-series="">Semua seri</button>'+groups.map(g=>'<button type="button" class="pl-chip'+(seriesFilter===g.key?' active':'')+'" data-series="'+esc(g.key)+'">'+esc(g.series.replace(/^iPhone\s+/i,''))+'</button>').join(''):'';
+    seriesNode.innerHTML=active==='iphone'&&groups.length>1?'<button type="button" class="pl-chip'+(!seriesFilter?' active':'')+'" data-series="">Semua seri</button>'+groups.map(g=>'<button type="button" class="pl-chip'+(seriesFilter===g.key?' active':'')+'" data-series="'+esc(g.key)+'">'+esc(g.series.replace(/^iPhone\s+/i,''))+'</button>').join(''):'';
   }
   function rowHtml(row,parts,showPeriod){
     return '<tr data-id="'+row.id+'" class="price-row'+(isNormalPrice(row.period)?' price-normal':'')+'">'+normalCells(row,parts,showPeriod)+'</tr>';

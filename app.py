@@ -543,6 +543,8 @@ class Billing(db.Model):
     top_desc = db.Column(db.String(80))
 
 
+# Tabel PJP lama (plan manual mingguan, Recommended, Carry Over) tidak dipakai lagi.
+# Model dipertahankan agar tabel di database tetap utuh dan tidak ada data yang hilang.
 class PJPWeeklyPlan(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     month = db.Column(db.String(7), nullable=False, index=True)
@@ -576,6 +578,7 @@ class AppSheetActivity(db.Model):
     bp_code = db.Column(db.String(80), nullable=False, index=True)
     dealer_name = db.Column(db.String(255), nullable=False)
     activity_type = db.Column(db.String(20), nullable=False)
+    checkin_at = db.Column(db.DateTime, index=True)
     result = db.Column(db.Text)
     result_note = db.Column(db.Text)
     completed_at = db.Column(db.DateTime)
@@ -585,6 +588,33 @@ class AppSheetActivity(db.Model):
     __table_args__ = (
         db.Index('ix_app_sheet_activity_salesman_date_bp', 'salesman', 'activity_date', 'bp_code'),
     )
+
+
+class PJPPlan(db.Model):
+    """Plan PJP harian dari file PJP bulanan per depo."""
+    id = db.Column(db.Integer, primary_key=True)
+    plan_date = db.Column(db.Date, nullable=False, index=True)
+    month = db.Column(db.String(7), nullable=False, index=True)
+    salesman = db.Column(db.String(160), nullable=False, index=True)
+    sales_id = db.Column(db.String(40))
+    bp_code = db.Column(db.String(80), nullable=False, index=True)
+    dealer_name = db.Column(db.String(255))
+    frequency = db.Column(db.String(10))
+    uploaded_by = db.Column(db.String(80))
+    uploaded_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    __table_args__ = (db.UniqueConstraint('plan_date', 'salesman', 'bp_code', name='uq_pjp_plan_day_sales_bp'),)
+
+
+class PJPLeave(db.Model):
+    """Cuti/Sakit/Izin salesman yang diinput Admin (per hari penuh)."""
+    id = db.Column(db.Integer, primary_key=True)
+    salesman = db.Column(db.String(160), nullable=False, index=True)
+    start_date = db.Column(db.Date, nullable=False, index=True)
+    end_date = db.Column(db.Date, nullable=False, index=True)
+    kind = db.Column(db.String(10), nullable=False)
+    note = db.Column(db.String(255))
+    created_by = db.Column(db.String(80))
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
 
 
 class PJPRecommendationSummary(db.Model):
@@ -1423,6 +1453,13 @@ def initialize_database_schema():
             AppSheetActivity.activity_date,
             AppSheetActivity.bp_code,
         ).create(bind=db.engine, checkfirst=True)
+    # Jam check-in AppSheet untuk menu PJP. Data lama tetap ada (kolom kosong).
+    appsheet_columns = {c['name'] for c in inspect(db.engine).get_columns('app_sheet_activity')}
+    if 'checkin_at' not in appsheet_columns:
+        db.session.execute(text('ALTER TABLE app_sheet_activity ADD COLUMN checkin_at TIMESTAMP'))
+        db.session.commit()
+    db.session.execute(text('CREATE INDEX IF NOT EXISTS ix_app_sheet_activity_checkin_at ON app_sheet_activity (checkin_at)'))
+    db.session.commit()
     # db.create_all() does not add columns to an existing Render database.
     # Apply this small backward-compatible migration automatically.
     billing_columns = {c['name'] for c in inspect(db.engine).get_columns('billing')}
@@ -2457,215 +2494,353 @@ def qvo_analysis_scope(month, requested_depos=None, requested_salesmen=None):
     return list(current.values()), depos, salesmen, depo_filters, salesman_filters
 
 
-def pjp_completed_history_months(month):
-    start, _ = month_range(month)
-    cursor = pd.Timestamp(start) - pd.offsets.MonthBegin(1)
-    return [(cursor - pd.offsets.MonthBegin(i)).strftime('%Y-%m') for i in range(5, -1, -1)]
+# ---------------------------------------------------------------------------
+# PJP — Permanent Journey Plan
+# Plan = upload file PJP bulanan per depo. Realisasi = export AppSheet.
+# Kepatuhan PJP hanya dihitung dari Visit; Call adalah metrik terpisah.
+# Hitungan detail (kepatuhan, EC, prioritas) dikerjakan di template dari JSON.
+# ---------------------------------------------------------------------------
+PJP_LEAVE_KINDS = ('Cuti', 'Sakit', 'Izin')
+PJP_ACTIVITY_TYPES = ('Visit', 'Call', 'Sakit', 'Izin')
+PJP_PLAN_COLUMNS = {
+    'date': ('tanggal pjp', 'tgl pjp', 'tanggal', 'date'),
+    'sales_id': ('sales id', 'uniq sc', 'id sales'),
+    'salesman': ('sales name', 'nama sales', 'salesman', 'nama salesman'),
+    'bp': ('bp code', 'kode bp', 'bp'),
+    'dealer': ('dealer name', 'nama dealer', 'dealer'),
+    'frequency': ('frekuensi', 'frequency', 'freq'),
+}
+PJP_BILLING_HISTORY_DAYS = 180
 
 
-def pjp_recommendations(month, salesman):
-    """Build/reuse a small Billing-derived summary for PJP recommendations."""
-    salesman = canonical_salesman(salesman)
-    months = pjp_completed_history_months(month)
-    hist_start, _ = month_range(months[0]); _, hist_end = month_range(months[-1])
-    current_start, current_end = month_range(month)
-    latest = db.session.query(db.func.max(Billing.billing_date)).filter(Billing.salesman == salesman).scalar()
-    latest_upload = db.session.query(db.func.max(UploadLog.uploaded_at)).scalar()
-    cached = PJPRecommendationSummary.query.filter_by(month=month, salesman=salesman).all()
-    if cached and max((r.source_latest_date for r in cached), default=None) == latest and (
-        not latest_upload or max((r.updated_at for r in cached), default=None) >= latest_upload
-    ):
-        source = cached
-    else:
-        targets = MonthlyTarget.query.filter_by(month=month, salesman=salesman).all()
-        bps = {normalize_bp(t.bp): t.dealer for t in targets if normalize_bp(t.bp)}
-        if not bps:
-            return []
-        rows = db.session.query(Billing.billing_date, Billing.sold_to_code, Billing.nett_amount).filter(
-            Billing.salesman == salesman, Billing.billing_date >= hist_start, Billing.billing_date <= current_end,
-            Billing.category.in_(('Device', 'Macbook', 'ACC')), Billing.sold_to_code.in_(list(bps)),
-        ).all()
-        grouped = {}
-        for d, raw_bp, amount in rows:
-            bp = normalize_bp(raw_bp); rec = grouped.setdefault(bp, {'dates': set(), 'months': set(), 'revenue': 0.0, 'current': 0.0})
-            rec['dates'].add(d); rec['months'].add(d.strftime('%Y-%m')); rec['revenue'] += float(amount or 0)
-            if current_start <= d <= current_end: rec['current'] += float(amount or 0)
-        PJPRecommendationSummary.query.filter_by(month=month, salesman=salesman).delete(synchronize_session=False)
-        source = []
-        for bp, dealer in bps.items():
-            rec = grouped.get(bp, {'dates': set(), 'months': set(), 'revenue': 0.0, 'current': 0.0})
-            weekdays = {}
-            for d in rec['dates']:
-                if d.strftime('%Y-%m') in months and is_working_day(d):
-                    weekdays[d.weekday()] = weekdays.get(d.weekday(), 0) + 1
-            pref, count = (max(weekdays.items(), key=lambda x: x[1]) if weekdays else (None, 0))
-            total_days = len(rec['dates']); strength = count / total_days if total_days else 0
-            row = PJPRecommendationSummary(month=month, salesman=salesman, bp_code=bp, dealer_name=dealer,
-                last_order_date=max(rec['dates']) if rec['dates'] else None, active_months=len(rec['months'] & set(months)),
-                order_days=total_days, total_revenue=rec['revenue'], average_monthly_revenue=rec['revenue'] / 6,
-                preferred_weekday=pref if strength >= .35 else None, preferred_day_count=count if strength >= .35 else 0,
-                preferred_strength=strength if strength >= .35 else 0, current_revenue=rec['current'],
-                qvo_gap=max(QVO_THRESHOLD - rec['current'], 0), source_latest_date=latest)
-            db.session.add(row); source.append(row)
-        db.session.commit()
-    plans = PJPWeeklyPlan.query.filter_by(month=month, salesman=salesman).all()
-    unresolved = {i.bp_code for p in plans for i in PJPPlanItem.query.filter_by(weekly_plan_id=p.id).all()}
-    result = []
-    for row in source:
-        row.qvo_gap = max(QVO_THRESHOLD - (row.current_revenue or 0), 0)
-        days_ago = (current_end - row.last_order_date).days if row.last_order_date else 999
-        inactivity = row.active_months >= 3 and row.current_revenue == 0
-        score = min(days_ago, 90) * .45 + row.active_months * 8 + min(row.average_monthly_revenue / QVO_THRESHOLD * 20, 20) + (20 if inactivity else 0)
-        reason = []
-        weekday_names = ('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday')
-        if row.preferred_weekday is not None:
-            reason.append(f'Usually orders {weekday_names[row.preferred_weekday]} • {row.preferred_strength:.0%} of order days')
-        if row.last_order_date: reason.append(f'Last order {(current_end - row.last_order_date).days} days ago')
-        if row.active_months: reason.append(f'Active {row.active_months}/6 months')
-        if inactivity: reason.append('No order this month')
-        if row.qvo_gap and row.current_revenue: reason.append(f'Rp {row.qvo_gap:,.0f} to QVO'.replace(',', '.'))
-        result.append({'row': row, 'score': score, 'reason': ' • '.join(reason) or 'No recent order history',
-                       'suggested_day': row.preferred_weekday, 'suggested_activity': 'Call' if inactivity else 'Visit', 'unresolved': row.bp_code in unresolved})
-    return sorted(result, key=lambda x: (-x['score'], x['row'].dealer_name))[:10]
+def _pjp_read_frame(file):
+    name = str(getattr(file, 'filename', '') or '').lower()
+    if name.endswith(('.xlsx', '.xlsm', '.xls')):
+        return pd.read_excel(file)
+    if name.endswith('.csv'):
+        return pd.read_csv(file)
+    raise ValueError('Format file harus Excel (.xlsx) atau CSV.')
 
 
-def pjp_week_dates(month, week):
-    first = dt.date.fromisoformat(f'{month}-01')
-    start = first + dt.timedelta(days=(week - 1) * 7)
-    end = min(start + dt.timedelta(days=6), (first.replace(day=28) + dt.timedelta(days=4)).replace(day=1) - dt.timedelta(days=1))
-    return start, end
+def _pjp_cell(raw, column):
+    if not column:
+        return ''
+    value = raw.get(column)
+    if value is None or (isinstance(value, float) and pd.isna(value)):
+        return ''
+    return normalize_text(value)
 
 
-def pjp_actuals_for(salesman, start, end):
-    rows = AppSheetActivity.query.filter(
-        AppSheetActivity.salesman == canonical_salesman(salesman),
-        AppSheetActivity.activity_date >= start,
-        AppSheetActivity.activity_date <= end,
-    ).order_by(AppSheetActivity.activity_date, AppSheetActivity.id).all()
-    unique = {}
-    for row in rows:
-        unique.setdefault((row.activity_date, normalize_bp(row.bp_code), row.activity_type), row)
-    return list(unique.values())
+def _pjp_fix_year(day, today):
+    """Koreksi tahun salah ketik (mis. 2027 untuk plan Des 2026): pilih tahun terdekat dari hari ini."""
+    best = day
+    for year in (today.year - 1, today.year, today.year + 1):
+        try:
+            candidate = day.replace(year=year)
+        except ValueError:
+            continue
+        if abs((candidate - today).days) < abs((best - today).days):
+            best = candidate
+    return best
 
 
-def pjp_rows(plan):
-    items = PJPPlanItem.query.filter_by(weekly_plan_id=plan.id).order_by(PJPPlanItem.plan_date, PJPPlanItem.id).all()
-    actuals = pjp_actuals_for(plan.salesman, *pjp_week_dates(plan.month, plan.week))
-    actual_by_key = {(a.activity_date, normalize_bp(a.bp_code), a.activity_type): a for a in actuals}
-    billing_keys = {(b.billing_date, normalize_bp(b.sold_to_code)) for b in Billing.query.filter(
-        Billing.billing_date >= pjp_week_dates(plan.month, plan.week)[0],
-        Billing.billing_date <= pjp_week_dates(plan.month, plan.week)[1],
-        Billing.salesman == plan.salesman,
-    ).all()}
-    output = []
-    planned_keys = set()
-    for item in items:
-        key = (item.plan_date, normalize_bp(item.bp_code), item.activity_type)
-        actual = actual_by_key.get(key)
-        planned_keys.add(key)
-        output.append({'item': item, 'actual': actual, 'status': 'COMPLETED' if actual else 'PENDING',
-                       'effective': bool(actual and (actual.activity_date, normalize_bp(actual.bp_code)) in billing_keys)})
-    for actual in actuals:
-        key = (actual.activity_date, normalize_bp(actual.bp_code), actual.activity_type)
-        if key not in planned_keys:
-            output.append({'item': None, 'actual': actual, 'status': 'AD HOC',
-                           'effective': (actual.activity_date, normalize_bp(actual.bp_code)) in billing_keys})
-    return output
+def pjp_import_plan(file, uploaded_by):
+    """Simpan file plan PJP. Plan salesman+bulan yang ada di file diganti seluruhnya."""
+    frame = _pjp_read_frame(file)
+    cols = {normalize_col(c): c for c in frame.columns}
+    pick = {key: next((cols[c] for c in choices if c in cols), None) for key, choices in PJP_PLAN_COLUMNS.items()}
+    missing = [label for key, label in (('date', 'Tanggal PJP'), ('salesman', 'Sales Name'), ('bp', 'BP Code'))
+               if not pick[key]]
+    if missing:
+        raise ValueError('Kolom file PJP kurang: ' + ', '.join(missing))
+    today = datetime.now(STOCK_TIMEZONE).date()
+    rows, fixed = {}, 0
+    for _, raw in frame.iterrows():
+        value = pd.to_datetime(raw.get(pick['date']), errors='coerce', dayfirst=True)
+        salesman = canonical_salesman(raw.get(pick['salesman']))
+        bp = normalize_bp(raw.get(pick['bp']))
+        if pd.isna(value) or not salesman or not bp:
+            continue
+        original = value.date()
+        day = _pjp_fix_year(original, today)
+        fixed += day != original
+        rows[(day, salesman, bp)] = PJPPlan(
+            plan_date=day, month=day.strftime('%Y-%m'), salesman=salesman, bp_code=bp,
+            sales_id=_pjp_cell(raw, pick['sales_id'])[:40], dealer_name=_pjp_cell(raw, pick['dealer'])[:255],
+            frequency=_pjp_cell(raw, pick['frequency']).upper()[:10], uploaded_by=uploaded_by,
+        )
+    if not rows:
+        raise ValueError('Tidak ada baris plan yang valid di file.')
+    scope = sorted({(p.salesman, p.month) for p in rows.values()})
+    for salesman, month in scope:
+        PJPPlan.query.filter_by(salesman=salesman, month=month).delete(synchronize_session=False)
+    db.session.add_all(rows.values())
+    db.session.commit()
+    return len(rows), fixed, scope
 
 
 def pjp_import_appsheet(file):
-    frame = pd.read_excel(file) if str(getattr(file, 'filename', '')).lower().endswith(('.xlsx', '.xls')) else pd.read_csv(file)
+    """Import export AppSheet: Visit/Call beserta jam check-in/out, durasi, lokasi, dan Sakit/Izin.
+
+    Hanya salesman tim Apple yang disimpan. Data lama tanpa jam check-in untuk
+    salesman+tanggal yang sama diganti dengan data baru agar tidak terhitung ganda.
+    """
+    frame = _pjp_read_frame(file)
     cols = {normalize_col(c): c for c in frame.columns}
     required = ['tgl kunjungan', 'uniq sc', 'nama sales', 'aktivitas', 'nama dealer']
     missing = [c for c in required if c not in cols]
     if missing:
         raise ValueError('Kolom AppSheet kurang: ' + ', '.join(missing))
-    added = 0
+    team = known_apple_salesmen()
+    parsed = {}
     for _, raw in frame.iterrows():
-        date_value = pd.to_datetime(raw[cols['tgl kunjungan']], errors='coerce')
-        activity = normalize_text(raw[cols['aktivitas']]).title()
-        if pd.isna(date_value) or activity not in ('Visit', 'Call'):
+        checkin = pd.to_datetime(raw.get(cols['tgl kunjungan']), errors='coerce')
+        if pd.isna(checkin):
+            continue  # termasuk baris catatan "Applied filters" di akhir export
+        activity = _pjp_cell(raw, cols['aktivitas']).title()
+        salesman = canonical_salesman(raw.get(cols['nama sales']))
+        if activity not in PJP_ACTIVITY_TYPES or salesman not in team:
             continue
-        dealer = normalize_text(raw[cols['nama dealer']])
-        match = re.match(r'^([^\s]+)\s+(.*)$', dealer)
-        bp = normalize_bp(match.group(1) if match else '')
-        if not bp:
+        dealer = _pjp_cell(raw, cols['nama dealer'])
+        match = re.match(r'^(\d+)\s+(.*)$', dealer)
+        bp = normalize_bp(match.group(1)) if match else ''
+        if activity in ('Visit', 'Call') and not bp:
             continue
-        payload = '|'.join([str(raw.get(cols.get(k), '')) for k in required] + [str(date_value.date()), activity, bp])
-        row_hash = hashlib.sha256(payload.encode('utf-8', 'ignore')).hexdigest()
-        if AppSheetActivity.query.filter_by(row_hash=row_hash).first():
-            continue
-        db.session.add(AppSheetActivity(
-            source_uid=normalize_text(raw[cols['uniq sc']]), row_hash=row_hash,
-            activity_date=date_value.date(), salesman=canonical_salesman(raw[cols['nama sales']]),
-            bp_code=bp, dealer_name=normalize_text(match.group(2) if match else dealer),
-            activity_type=activity, result=normalize_text(raw.get(cols.get('hasil visit'), '')),
-            result_note=normalize_text(raw.get(cols.get('keterangan hasil visit'), '')),
-            duration=normalize_text(raw.get(cols.get('durasi kunjungan'), '')),
-            location=normalize_text(raw.get(cols.get('lokasi'), '')),
-        ))
-        added += 1
+        checkout = pd.to_datetime(raw.get(cols.get('tgl selesai kunjungan')), errors='coerce') \
+            if cols.get('tgl selesai kunjungan') else pd.NaT
+        checkin = checkin.to_pydatetime().replace(tzinfo=None)
+        checkout = None if pd.isna(checkout) else checkout.to_pydatetime().replace(tzinfo=None)
+        uid = _pjp_cell(raw, cols['uniq sc'])
+        row_hash_value = hashlib.sha256('|'.join(
+            ['v2', uid, salesman, checkin.isoformat(), activity, bp]).encode('utf-8', 'ignore')).hexdigest()
+        parsed[row_hash_value] = dict(
+            source_uid=uid[:160], row_hash=row_hash_value, activity_date=checkin.date(), checkin_at=checkin,
+            completed_at=checkout, salesman=salesman, bp_code=bp,
+            dealer_name=(match.group(2) if match else dealer)[:255] or activity, activity_type=activity,
+            result=_pjp_cell(raw, cols.get('hasil visit')), result_note=_pjp_cell(raw, cols.get('keterangan hasil visit')),
+            duration=_pjp_cell(raw, cols.get('durasi kunjungan'))[:40], location=_pjp_cell(raw, cols.get('lokasi'))[:160],
+        )
+    if not parsed:
+        return len(frame), 0, 0
+    names = {p['salesman'] for p in parsed.values()}
+    dates = {p['activity_date'] for p in parsed.values()}
+    replaced = AppSheetActivity.query.filter(
+        AppSheetActivity.checkin_at.is_(None), AppSheetActivity.salesman.in_(names),
+        AppSheetActivity.activity_date.in_(dates),
+    ).delete(synchronize_session=False)
+    hashes, existing = list(parsed), set()
+    for i in range(0, len(hashes), 500):
+        existing.update(h for (h,) in db.session.query(AppSheetActivity.row_hash)
+                        .filter(AppSheetActivity.row_hash.in_(hashes[i:i + 500])))
+    added = [AppSheetActivity(**p) for h, p in parsed.items() if h not in existing]
+    db.session.add_all(added)
     db.session.commit()
-    return len(frame), added
+    return len(frame), len(added), replaced
+
+
+def _pjp_minutes(activity):
+    if activity.checkin_at and activity.completed_at:
+        return round((activity.completed_at - activity.checkin_at).total_seconds() / 60, 1)
+    m = re.fullmatch(r'(\d+):(\d{2}):(\d{2})', activity.duration or '')
+    return round(int(m.group(1)) * 60 + int(m.group(2)) + int(m.group(3)) / 60, 1) if m else None
+
+
+def build_pjp_data(month):
+    start, end = month_range(month)
+    win_start = start - dt.timedelta(days=start.weekday())  # Senin minggu pertama
+    win_end = end + dt.timedelta(days=6)                     # minggu terakhir utuh
+    today = datetime.now(STOCK_TIMEZONE).date()
+    targets, lookup = target_lookup_for_month(month)
+    plans = PJPPlan.query.filter(PJPPlan.plan_date >= win_start, PJPPlan.plan_date <= win_end).all()
+    team = {p.salesman for p in plans} | (set(lookup.team) & set(area_salesmen_for(month)))
+    acts = AppSheetActivity.query.filter(
+        AppSheetActivity.activity_date >= win_start, AppSheetActivity.activity_date <= win_end,
+        AppSheetActivity.salesman.in_(list(team) or ['']),
+    ).order_by(AppSheetActivity.activity_date, AppSheetActivity.checkin_at, AppSheetActivity.id).all()
+    in_month = [a.activity_date for a in acts if start <= a.activity_date <= end]
+    as_of = max(in_month) if in_month else start
+
+    # Billing salesman yang sama (untuk EC, aktual bulan ini, BO/QVO, order terakhir).
+    sales_by_key = {}
+    bills, totals, last_order = {}, {}, {}
+    if team:
+        for day, raw_sales, code, category, amount in db.session.query(
+                Billing.billing_date, Billing.salesman, Billing.sold_to_code, Billing.category,
+                db.func.sum(Billing.nett_amount)).filter(
+                Billing.billing_date >= start - dt.timedelta(days=PJP_BILLING_HISTORY_DAYS),
+                Billing.billing_date <= win_end,
+                db.func.lower(db.func.trim(Billing.salesman)).in_(salesman_keys(team)),
+                Billing.category.in_(('Device', 'Macbook', 'ACC'))).group_by(
+                Billing.billing_date, Billing.salesman, Billing.sold_to_code, Billing.category):
+            s = sales_by_key.setdefault(raw_sales, canonical_salesman(raw_sales))
+            bp, amount = normalize_bp(code), float(amount or 0)
+            if amount <= 0:
+                continue
+            key = f'{s}|{bp}'
+            if win_start <= day <= win_end:
+                bills[f'{key}|{day.isoformat()}'] = bills.get(f'{key}|{day.isoformat()}', 0) + amount
+            if start <= day <= end:
+                rec = totals.setdefault(key, {'Device': 0.0, 'Macbook': 0.0, 'ACC': 0.0})
+                rec[category] += amount
+            if day <= end and (key not in last_order or day > last_order[key]):
+                last_order[key] = day
+
+    # Nama dealer dan depo per dealer.
+    names = {}
+    for t in targets:
+        names.setdefault(normalize_bp(t.bp), normalize_text(t.dealer))
+    for a in acts:
+        if a.bp_code:
+            names[a.bp_code] = normalize_text(a.dealer_name) or names.get(a.bp_code, a.bp_code)
+    for p in plans:
+        if p.dealer_name:
+            names[p.bp_code] = p.dealer_name
+    locations = _bp_location_depos()
+
+    def salesman_depos(s):
+        depos = set(lookup.salesman_depos.get(s, ()))
+        if not depos:
+            for name, valid_from, valid_to, history in SALESMAN_DEPO_HISTORY:
+                if name == s and (valid_from is None or valid_from <= end) and (valid_to is None or valid_to >= start):
+                    depos.update(history)
+        return depos
+
+    depo_cache = {}
+
+    def dealer_depo(s, bp):
+        key = (s, bp)
+        if key not in depo_cache:
+            target = lookup.get(bp)
+            own = salesman_depos(s)
+            depo = canonical_depo(target.depo) if target is not None else locations.get(bp)
+            if not depo or depo == 'Unmapped' or (own and depo not in own):
+                depo = next(iter(own)) if len(own) == 1 else (depo if depo and depo != 'Unmapped' else 'Lainnya')
+            depo_cache[key] = depo
+        return depo_cache[key]
+
+    dealer_keys = {(p.salesman, p.bp_code) for p in plans} | {(a.salesman, a.bp_code) for a in acts if a.bp_code}
+    target_by_key = {}
+    for t in targets:
+        owner, bp = canonical_salesman(t.salesman), normalize_bp(t.bp)
+        if owner in team:
+            target_by_key[f'{owner}|{bp}'] = float(t.device_target or 0) + float(t.macbook_target or 0) + float(t.acc_target or 0)
+            dealer_keys.add((owner, bp))
+    dinfo = {}
+    for s, bp in dealer_keys:
+        key = f'{s}|{bp}'
+        rec = totals.get(key, {'Device': 0.0, 'Macbook': 0.0, 'ACC': 0.0})
+        actual = rec['Device'] + rec['Macbook'] + rec['ACC']
+        dinfo[key] = {
+            'target': round(target_by_key.get(key, 0)), 'actual': round(actual),
+            'bo': is_bo_amounts(rec['Device'], rec['Macbook']), 'qvo': actual >= QVO_THRESHOLD,
+            'lastOrder': last_order[key].isoformat() if key in last_order else None,
+            'depo': dealer_depo(s, bp),
+        }
+        names.setdefault(bp, bp)
+
+    visits = []
+    for a in acts:
+        out = a.completed_at
+        visits.append({
+            'd': a.activity_date.isoformat(), 't': a.checkin_at.strftime('%H:%M') if a.checkin_at else '',
+            's': a.salesman, 'a': a.activity_type, 'bp': a.bp_code or '',
+            'o': out.strftime('%H:%M') if out else '', 'od': out.date().isoformat() if out else '',
+            'dur': _pjp_minutes(a), 'h': a.result or '', 'k': a.result_note or '', 'loc': a.location or '',
+            'depo': dealer_depo(a.salesman, a.bp_code) if a.bp_code else '',
+        })
+    leaves = PJPLeave.query.filter(PJPLeave.end_date >= win_start, PJPLeave.start_date <= win_end,
+                                   PJPLeave.salesman.in_(list(team) or [''])).order_by(PJPLeave.start_date).all()
+    active = {p.salesman for p in plans} | {a.salesman for a in acts} | {s for s, _ in dealer_keys}
+    salesmen = []
+    for s in order_salesmen(active & team):
+        depos = sorted({dealer_depo(s2, bp) for s2, bp in dealer_keys if s2 == s}, key=lambda d: (d == 'Lainnya', d))
+        salesmen.append({'id': s, 'name': s, 'depos': depos or ['Lainnya']})
+    latest_billing = db.session.query(db.func.max(Billing.billing_date)).scalar()
+    return {
+        'month': month, 'monthStart': start.isoformat(), 'monthEnd': end.isoformat(),
+        'asOf': as_of.isoformat(), 'today': today.isoformat(),
+        'billingAsOf': latest_billing.isoformat() if latest_billing else None,
+        'qvo': QVO_THRESHOLD, 'holidays': sorted(NATIONAL_HOLIDAYS_2026),
+        'salesmen': salesmen, 'dealers': names,
+        'plans': [{'d': p.plan_date.isoformat(), 's': p.salesman, 'bp': p.bp_code, 'f': p.frequency or '-',
+                   'depo': dealer_depo(p.salesman, p.bp_code)} for p in plans],
+        'visits': visits, 'bills': {k: round(v) for k, v in bills.items()}, 'dinfo': dinfo,
+        'leave': [{'id': l.id, 's': l.salesman, 'a': l.start_date.isoformat(), 'b': l.end_date.isoformat(),
+                   'j': l.kind, 'k': l.note or ''} for l in leaves],
+    }
+
+
+def _pjp_month_param(value):
+    if value and re.fullmatch(r'\d{4}-(0[1-9]|1[0-2])', value):
+        return value
+    return datetime.now(STOCK_TIMEZONE).strftime('%Y-%m')
 
 
 @app.route('/pjp', methods=['GET', 'POST'])
 @login_required
 def pjp():
-    month = request.values.get('month') or datetime.now().strftime('%Y-%m')
-    week = max(1, min(4, int(request.values.get('week', 1))))
-    user = db.session.get(User, session.get('user_id'))
-    pjp_salesmen = order_salesmen(apple_team_for(month))
-    salesman = request.values.get('salesman') or (session.get('username') if user and user.role != 'admin' else (pjp_salesmen[0] if pjp_salesmen else ''))
-    salesman = canonical_salesman(salesman)
-    if user and user.role != 'admin':
-        salesman = canonical_salesman(user.username)
-    plan = PJPWeeklyPlan.query.filter_by(month=month, week=week, salesman=salesman).first()
-    if not plan:
-        plan = PJPWeeklyPlan(month=month, week=week, salesman=salesman, depot='Unmapped')
-        db.session.add(plan); db.session.commit()
+    month = _pjp_month_param(request.values.get('month'))
+    tab = request.values.get('tab') if request.values.get('tab') in ('today', 'mon', 'leave') else ''
+    is_admin = session.get('role') == 'admin'
     if request.method == 'POST':
+        if not is_admin:
+            flash('Hanya Admin yang dapat mengubah data PJP.', 'danger')
+            return redirect(url_for('pjp', month=month, tab=tab))
         action = request.form.get('action')
-        if action == 'submit' and plan.status == 'DRAFT':
-            plan.status = 'LOCKED'; plan.submitted_at = datetime.utcnow(); db.session.commit()
-            flash('PJP berhasil disubmit dan dikunci.', 'success')
-        elif action == 'add' and plan.status == 'DRAFT':
-            day = dt.date.fromisoformat(request.form['plan_date'])
-            if not (pjp_week_dates(month, week)[0] <= day <= pjp_week_dates(month, week)[1]):
-                flash('Tanggal berada di luar minggu yang dipilih.', 'danger')
-            else:
-                db.session.add(PJPPlanItem(weekly_plan_id=plan.id, plan_date=day, bp_code=normalize_bp(request.form['bp_code']),
-                    dealer_name=normalize_text(request.form['dealer_name']), activity_type=request.form['activity_type'], note=normalize_text(request.form.get('note'))))
+        try:
+            if action == 'upload_plan':
+                files = [f for f in request.files.getlist('plan_file') if f and f.filename]
+                if not files:
+                    raise ValueError('Pilih file plan PJP terlebih dahulu.')
+                notes, months = [], set()
+                for f in files:
+                    count, fixed, scope = pjp_import_plan(f, session.get('username'))
+                    months.update(m for _, m in scope)
+                    who = ', '.join(sorted({s for s, _ in scope}))
+                    notes.append(f'{f.filename}: {count} plan ({who})' + (f', {fixed} tanggal dikoreksi tahunnya' if fixed else ''))
+                month = sorted(months)[0] if len(months) == 1 else month
+                flash('Plan PJP tersimpan. ' + ' · '.join(notes), 'success')
+            elif action == 'import':
+                upload = request.files.get('appsheet_file')
+                if not upload or not upload.filename:
+                    raise ValueError('Pilih file export AppSheet terlebih dahulu.')
+                read, added, replaced = pjp_import_appsheet(upload)
+                flash(f'AppSheet diproses: {added} aktivitas baru dari {read} baris'
+                      + (f', {replaced} data lama tanpa jam diganti' if replaced else '') + '.', 'success')
+            elif action == 'leave_save':
+                salesman = canonical_salesman(request.form.get('salesman'))
+                start_date = dt.date.fromisoformat(request.form.get('start_date', ''))
+                end_date = dt.date.fromisoformat(request.form.get('end_date', ''))
+                kind = request.form.get('kind')
+                if not salesman or kind not in PJP_LEAVE_KINDS:
+                    raise ValueError('Salesman dan jenis wajib diisi.')
+                if end_date < start_date:
+                    raise ValueError('Tanggal selesai harus sama atau setelah tanggal mulai.')
+                leave_id = request.form.get('leave_id')
+                record = db.session.get(PJPLeave, int(leave_id)) if leave_id else PJPLeave(created_by=session.get('username'))
+                if record is None:
+                    raise ValueError('Data cuti tidak ditemukan.')
+                record.salesman, record.start_date, record.end_date = salesman, start_date, end_date
+                record.kind, record.note = kind, normalize_text(request.form.get('note'))[:255]
+                db.session.add(record)
                 db.session.commit()
-        elif action == 'import':
-            try:
-                read, added = pjp_import_appsheet(request.files['appsheet_file'])
-                flash(f'AppSheet diproses: {added} aktivitas baru dari {read} baris.', 'success')
-            except Exception as exc:
-                db.session.rollback(); flash(f'Import AppSheet gagal: {exc}', 'danger')
-    plans = PJPWeeklyPlan.query.filter_by(month=month, salesman=salesman).order_by(PJPWeeklyPlan.week).all()
-    rows = pjp_rows(plan)
-    recommendations = pjp_recommendations(month, salesman)
-    carry_over = []
-    if week > 1:
-        previous = PJPWeeklyPlan.query.filter_by(month=month, week=week - 1, salesman=salesman).first()
-        if previous:
-            for item_row in pjp_rows(previous):
-                if item_row['effective']:
-                    continue
-                if item_row['item'] and not item_row['actual']:
-                    carry_over.append({'bp_code': item_row['item'].bp_code, 'dealer_name': item_row['item'].dealer_name,
-                                       'previous_result': 'Not Visited', 'suggested_activity': 'Visit'})
-                elif item_row['actual']:
-                    carry_over.append({'bp_code': item_row['actual'].bp_code, 'dealer_name': item_row['actual'].dealer_name,
-                                       'previous_result': 'Visited, No Order', 'suggested_activity': 'Call'})
-    planned = sum(1 for r in rows if r['item'])
-    completed = sum(1 for r in rows if r['item'] and r['actual'])
-    effective = sum(1 for r in rows if r['effective'])
-    return render_template('pjp.html', plan=plan, plans=plans, rows=rows, month=month, week=week, salesman=salesman,
-                           salesmen=pjp_salesmen, start=pjp_week_dates(month, week)[0], end=pjp_week_dates(month, week)[1],
-                           planned=planned, completed=completed, compliance=(completed / planned * 100 if planned else 0), effective=effective,
-                           recommendations=recommendations, carry_over=carry_over)
+                flash(f'{kind} {salesman} {start_date:%d/%m}–{end_date:%d/%m} tersimpan.', 'success')
+            elif action == 'leave_delete':
+                record = db.session.get(PJPLeave, int(request.form.get('leave_id', 0)))
+                if record:
+                    db.session.delete(record)
+                    db.session.commit()
+                    flash('Data cuti/sakit dihapus.', 'success')
+            else:
+                raise ValueError('Aksi tidak dikenal.')
+        except Exception as exc:
+            db.session.rollback()
+            flash(f'Gagal menyimpan: {exc}', 'danger')
+        return redirect(url_for('pjp', month=month, tab=tab or 'mon'))
+
+    months = sorted({m for (m,) in db.session.query(PJPPlan.month).distinct()} | {_pjp_month_param(None), month}, reverse=True)
+    return render_template('pjp.html', data=build_pjp_data(month), month=month, months=months,
+                           is_admin=is_admin, tab=tab, focus_date=request.values.get('d', ''))
 
 
 _closing_cache = {}
