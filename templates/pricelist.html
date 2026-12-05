@@ -111,6 +111,67 @@
   .price-table-admin th:nth-child(5){width:14%}
   .price-note-inline .price-note-item{font-size:11px;margin-right:6px}
 }
+/* v2: tabel padat, kartu periode, filter, mode Dealer/Customer */
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.pl-mode{display:inline-flex;border:1px solid #cbd5e1;border-radius:9px;overflow:hidden;background:#fff}
+.pl-mode button{border:0;background:transparent;color:#475569;padding:8px 13px;font-weight:800;font-size:12px;cursor:pointer;min-height:38px}
+.pl-mode button.active{background:#0b3765;color:#fff}
+.pl-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:0 0 12px}
+.pl-cards[hidden]{display:none}
+.pl-card{border-radius:11px;padding:10px 13px;background:#f1f5f9;border:1px solid #e2e8f0}
+.pl-card-label{font-size:11px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.02em}
+.pl-card-value{margin-top:3px;font-size:15px;font-weight:800;color:#0b2545}
+.pl-card-value small{font-size:12px;font-weight:600;color:#64748b}
+.pl-card-value b.up{color:#b42318}.pl-card-value b.down{color:#167044}.pl-card-value b.new{color:#1d4ed8}
+.pl-card.active{background:#ecfdf3;border-color:#bbe5cb}.pl-card.active .pl-card-label{color:#167044}
+.pl-card.today{background:#fff7e6;border-color:#f6d79b}.pl-card.today .pl-card-label,.pl-card.today .pl-card-value{color:#8a4b00}
+.pl-card.expired{background:#fff1f2;border-color:#f7c6cb}.pl-card.expired .pl-card-label,.pl-card.expired .pl-card-value{color:#b42318}
+.pl-card.upcoming{background:#eef4ff;border-color:#c7d8fb}.pl-card.upcoming .pl-card-label{color:#1d4ed8}
+.pl-card.normal{background:#fff8e6;border-color:#f3d9a4}
+.pl-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.pl-search{flex:1 1 220px;min-width:0}
+.pl-search input{width:100%;min-height:38px;border:1px solid #cbd5e1;border-radius:9px;padding:7px 11px;font:inherit;font-size:13px;background:#fff}
+.pl-filters,.pl-series{display:flex;gap:6px;flex-wrap:wrap}
+.pl-series{margin-bottom:10px}
+.pl-series:empty{display:none}
+.pl-chip{border:1px solid #cbd5e1;border-radius:999px;background:#fff;color:#334155;padding:5px 11px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.pl-chip small{color:#64748b;font-weight:700;margin-left:2px}
+.pl-chip.active{background:#0b3765;border-color:#0b3765;color:#fff}.pl-chip.active small{color:#cfe0f5}
+.price-table.pl2{table-layout:fixed;font-size:14px}
+.price-table.pl2 th{font-size:11px;text-transform:uppercase;letter-spacing:.03em;padding:9px 12px}
+.price-table.pl2 th small{text-transform:none;letter-spacing:0;font-weight:600;color:#64748b}
+.price-table.pl2 td{padding:7px 12px}
+.price-table.pl2 th.c-cap{width:22%}.price-table.pl2 th.c-stp,.price-table.pl2 th.c-srp{width:17%}.price-table.pl2 th.c-margin{width:17%}.price-table.pl2 th.c-note{width:21%;padding-left:20px}.price-table.pl2 th.c-act{width:52px}
+.price-table.pl2 td.price-note{padding-left:20px;white-space:nowrap}
+.price-table.pl2 td.c-act{text-align:right}
+.price-table.pl2 td.c-act button{border:1px solid #e2e8f0;background:#fff;border-radius:7px;padding:4px 8px;cursor:pointer;color:#64748b}
+.price-table.pl2 tr.price-group td{padding-top:8px;padding-bottom:8px}
+.pl-group-right{display:inline-flex;align-items:center;gap:8px}
+.pl-copy-series{border:1px solid #cbd5e1;background:#fff;border-radius:7px;padding:3px 9px;font-size:11px;font-weight:800;color:#167044;cursor:pointer}
+.pl-badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap}
+.pl-badge.active{background:#e3f1e8;color:#1f6b40}.pl-badge.today{background:#fde7b0;color:#8a4b00}.pl-badge.expired{background:#fde2e4;color:#b42318}.pl-badge.upcoming{background:#e0ecff;color:#1d4ed8}.pl-badge.unknown{background:#eef2f7;color:#475569}
+.pl-diff{font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;color:#94a3b8}
+.pl-diff .up{color:#b42318}.pl-diff .down{color:#167044}.pl-diff .zero{color:#94a3b8}
+.pl-none{color:#cbd5e1}
+.pl-margin{font-size:12px;font-weight:700;color:#167044;font-variant-numeric:tabular-nums;white-space:nowrap}.pl-margin.neg{color:#b42318}
+.pl-inline-margin{display:none}
+body.price-customer .dealer-only{display:none!important}
+body.price-customer .price-table.pl2 th.c-cap{width:55%}
+@media(max-width:720px){
+  .pl-mode{flex:1}.pl-mode button{flex:1}
+  .pl-cards{grid-template-columns:1fr 1fr;gap:8px}
+  .pl-card{padding:8px 10px}.pl-card-value{font-size:13px}
+  .pl-toolbar .price-count{width:100%}
+  .pl-filters,.pl-series{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px}
+  .price-table.pl2 th.c-cap{width:38%}.price-table.pl2 th.c-stp,.price-table.pl2 th.c-srp{width:31%}
+  .price-table-admin.pl2 th.c-cap{width:34%}.price-table-admin.pl2 th.c-stp,.price-table-admin.pl2 th.c-srp{width:27%}.price-table-admin.pl2 th.c-act{width:12%}
+  .price-table.pl2 th.c-margin,.price-table.pl2 td.c-margin{display:none}
+  .price-table.pl2 td{padding:8px 8px;font-size:13px}.price-table.pl2 th{padding:8px}
+  .price-table.pl2 td.c-cap{white-space:normal}
+  .pl-inline-margin{display:block;margin-top:2px}
+  body.price-customer .price-table.pl2 th.c-cap{width:55%}
+  .pl-group-right{gap:6px}
+}
 </style>
 {% endblock %}
 
@@ -197,15 +258,27 @@
   <div class="price-tabs" id="priceTabs">
     {% for key,label in category_labels.items() %}<button type="button" class="price-tab {% if loop.first %}active{% endif %}" data-category="{{ key }}">{{ label }}</button>{% endfor %}
   </div>
-  <div class="price-tab-actions"><span class="price-count" id="priceCount"></span><button type="button" class="price-btn copy" id="priceCopy">Copy untuk WhatsApp</button></div>
+  <div class="price-tab-actions">
+    <div class="pl-mode" role="group" aria-label="Mode tampilan">
+      <button type="button" data-mode="dealer" class="active">Dealer</button><button type="button" data-mode="customer">Customer</button>
+    </div>
+    <button type="button" class="price-btn copy" id="priceCopy">Copy untuk WhatsApp</button>
+  </div>
 </div>
 
-<div class="price-meta" id="priceMeta" aria-live="polite"></div>
+<div class="pl-cards" id="priceMeta" aria-live="polite"></div>
 <script id="pricelistMeta" type="application/json">{{ category_meta|tojson }}</script>
 
+<div class="pl-toolbar">
+  <div class="pl-search"><input type="search" id="priceSearch" placeholder="Cari model, mis. 17 Pro 256" aria-label="Cari model"></div>
+  <div class="pl-filters" id="priceFilters"></div>
+  <span class="price-count" id="priceCount"></span>
+</div>
+<div class="pl-series" id="priceSeries"></div>
+
 <div class="card price-table-wrap">
-  <table class="price-table {% if session.get('role') == 'admin' %}price-table-admin{% endif %}">
-    <thead><tr><th id="priceFirstHead">Kapasitas</th><th class="num">STP (Rp)</th><th class="num">SRP (Rp)</th><th class="price-note-col">Catatan</th>{% if session.get('role') == 'admin' %}<th class="price-actions">AKSI</th>{% endif %}</tr></thead>
+  <table class="price-table pl2 {% if session.get('role') == 'admin' %}price-table-admin{% endif %}">
+    <thead><tr><th class="c-cap" id="priceFirstHead">Kapasitas</th><th class="num c-stp dealer-only">STP</th><th class="num c-srp">SRP</th><th class="num c-margin dealer-only">Margin</th><th class="price-note-col c-note dealer-only">Perubahan <small>STP / SRP</small></th>{% if session.get('role') == 'admin' %}<th class="price-actions c-act"><span class="sr-only">Aksi</span></th>{% endif %}</tr></thead>
     <tbody id="priceTableBody"></tbody>
   </table>
 </div>
@@ -247,34 +320,60 @@
   const NORMAL_PRICE='Harga Normal';
   function isNormalPrice(period){return String(period||'').trim().toLowerCase().replace(/\s+/g,' ')==='harga normal';}
   // Produk "Harga Normal" (tipe baru, belum ada promo) tampil paling atas.
-  function visibleRows(){const rows=data[active]||[];return rows.filter(r=>isNormalPrice(r.period)).concat(rows.filter(r=>!isNormalPrice(r.period)));}
+  function normalFirst(rows){return rows.filter(r=>isNormalPrice(r.period)).concat(rows.filter(r=>!isNormalPrice(r.period)));}
   function esc(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));}
   let meta={};
   try{meta=JSON.parse(document.getElementById('pricelistMeta').textContent||'{}');}catch(error){}
   const metaNode=document.getElementById('priceMeta');
-  function renderMeta(){
-    if(!metaNode)return;
-    const info=meta[active]||{};
-    const parts=[];
-    if(info.periods&&info.periods.length)parts.push('<span><b>Berlaku</b> '+info.periods.map(esc).join(' · ')+'</span>');
-    if(info.updated)parts.push('<span><b>Diupdate</b> '+esc(info.updated)+'</span>');
-    const dirs={up:0,down:0,new:0};
-    (data[active]||[]).forEach(r=>{const d=changeDir(r);if(d)dirs[d]++;});
-    if(dirs.up||dirs.down||dirs.new){
-      const bits=[];
-      if(dirs.up)bits.push('<b class="up">'+dirs.up+' naik</b>');
-      if(dirs.down)bits.push('<b class="down">'+dirs.down+' turun</b>');
-      if(dirs.new)bits.push('<b class="new">'+dirs.new+' baru</b>');
-      parts.push('<span class="price-change-summary">Dibanding periode lalu: '+bits.join(' · ')+'</span>');
-    }
-    if((data[active]||[]).some(r=>isNormalPrice(r.period)))parts.push('<span class="price-normal-legend"><i aria-hidden="true"></i>Harga Normal (belum ada promo)</span>');
-    metaNode.innerHTML=parts.join('');
-    metaNode.hidden=!parts.length;
-  }
-  // Opsi A: kelompokkan per seri. Seri = nama model tanpa token kapasitas terakhir (mis. 256GB / 1TB).
   const firstHead=document.getElementById('priceFirstHead');
-  const COLS=isAdmin?5:4;
-  // Catatan naik/turun: prev_* null = belum ada pembanding; prev_* 0 = produk baru.
+  const searchInput=document.getElementById('priceSearch');
+  const filterNode=document.getElementById('priceFilters');
+  const seriesNode=document.getElementById('priceSeries');
+  let mode='dealer',statusFilter='all',seriesFilter='',query='';
+  try{if(localStorage.getItem('priceMode')==='customer')mode='customer';}catch(error){}
+  function cols(){return (mode==='customer'?2:5)+(isAdmin?1:0);}
+  function num(value){return Math.round(Number(value)||0).toLocaleString('id-ID');}
+  function short(value){
+    const v=Math.abs(Math.round(Number(value)||0));
+    if(v>=1000000)return (v/1000000).toLocaleString('id-ID',{maximumFractionDigits:2})+'jt';
+    if(v>=1000)return (v/1000).toLocaleString('id-ID',{maximumFractionDigits:1})+'rb';
+    return v.toLocaleString('id-ID');
+  }
+  function periodKey(period){return String(period||'').trim().toLowerCase().replace(/\s+/g,' ');}
+
+  // ---------- Status periode: aktif / berakhir hari ini / sudah berakhir / akan datang ----------
+  const MONTH_INDEX={jan:0,feb:1,mar:2,apr:3,may:4,mei:4,jun:5,jul:6,aug:7,agu:7,sep:8,sept:8,oct:9,okt:9,nov:10,dec:11,des:11};
+  const DAY=86400000;
+  function today(){const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate());}
+  function parsePeriod(period){
+    const m=String(period||'').trim().replace(/\s*[-–—]\s*/g,'-').match(/^(\d{1,2})\s*([a-z]{3,4})?-(\d{1,2})\s*([a-z]{3,4})?$/i);
+    if(!m)return null;
+    const sm=m[2]?MONTH_INDEX[m[2].toLowerCase()]:undefined, em=m[4]?MONTH_INDEX[m[4].toLowerCase()]:undefined;
+    const endMonth=em!==undefined?em:sm, startMonth=sm!==undefined?sm:em;
+    if(endMonth===undefined)return null;
+    const now=today();let year=now.getFullYear();
+    let end=new Date(year,endMonth,Number(m[3]));
+    if(end-now>200*DAY)end=new Date(--year,endMonth,Number(m[3]));
+    else if(now-end>200*DAY)end=new Date(++year,endMonth,Number(m[3]));
+    const start=new Date(startMonth>endMonth?year-1:year,startMonth,Number(m[1]));
+    return {start,end};
+  }
+  function periodStatus(period){
+    if(isNormalPrice(period))return {key:'normal',label:NORMAL_PRICE,order:4};
+    const p=parsePeriod(period),now=today();
+    if(!p)return {key:'unknown',label:'',order:5};
+    if(p.end<now)return {key:'expired',label:'sudah berakhir',order:3};
+    if(+p.end===+now)return {key:'today',label:'berakhir hari ini',order:1};
+    if(p.start>now)return {key:'upcoming',label:'belum mulai',order:2};
+    return {key:'active',label:'aktif',order:0};
+  }
+  function periodBadge(period){
+    const st=periodStatus(period);
+    if(st.key==='normal')return '<span class="price-normal-badge">'+NORMAL_PRICE+'</span>';
+    return '<span class="pl-badge '+st.key+'">'+(st.key==='active'?'Promo ':'')+esc(period)+(st.key!=='active'&&st.label?' · '+st.label:'')+'</span>';
+  }
+
+  // ---------- Catatan naik/turun: prev_* null = belum ada pembanding; prev_* 0 = produk baru ----------
   function hasPrev(v){return v!==null&&v!==undefined&&v!=='';}
   function isNewRow(row){return hasPrev(row.prev_srp_promo)&&hasPrev(row.prev_stp_promo)&&!Number(row.prev_srp_promo)&&!Number(row.prev_stp_promo);}
   function priceDiff(now,prev){return hasPrev(prev)&&Number(prev)?Math.round(Number(now)||0)-Math.round(Number(prev)):0;}
@@ -283,16 +382,22 @@
     const d=priceDiff(row.srp_promo,row.prev_srp_promo)||priceDiff(row.stp_promo,row.prev_stp_promo);
     return d>0?'up':d<0?'down':'';
   }
+  function diffPart(d){return d?'<span class="'+(d>0?'up':'down')+'">'+(d>0?'▲':'▼')+short(d)+'</span>':'<span class="zero">0</span>';}
   function noteHtml(row){
     if(isNewRow(row))return '<span class="price-note-new">Baru</span>';
-    return [['STP',row.stp_promo,row.prev_stp_promo],['SRP',row.srp_promo,row.prev_srp_promo]].map(function(item){
-      const d=priceDiff(item[1],item[2]);
-      return d?'<span class="price-note-item '+(d>0?'up':'down')+'">'+item[0]+' '+(d>0?'▲':'▼')+' '+num(Math.abs(d))+'</span>':'';
-    }).join('');
+    const dS=priceDiff(row.stp_promo,row.prev_stp_promo),dR=priceDiff(row.srp_promo,row.prev_srp_promo);
+    if(!dS&&!dR)return '<span class="pl-none">—</span>';
+    return '<span class="pl-diff">'+diffPart(dS)+' / '+diffPart(dR)+'</span>';
   }
+  function marginHtml(row){
+    const srp=Math.round(Number(row.srp_promo)||0),stp=Math.round(Number(row.stp_promo)||0);
+    if(!srp||!stp)return '<span class="pl-none">—</span>';
+    const m=srp-stp,pct=(m/srp*100).toLocaleString('id-ID',{minimumFractionDigits:1,maximumFractionDigits:1});
+    return '<span class="pl-margin'+(m<=0?' neg':'')+'">'+(m<0?'−':'')+short(m)+' · '+pct+'%</span>';
+  }
+
+  // ---------- Kelompok per seri (nama model tanpa token kapasitas terakhir) ----------
   const CAP_RE=/(^|\s)(\d+(?:[.,]\d+)?)\s?(GB|TB)(?=\s|$)/gi;
-  function num(value){return Math.round(Number(value)||0).toLocaleString('id-ID');}
-  function periodKey(period){return String(period||'').trim().toLowerCase().replace(/\s+/g,' ');}
   function splitModel(model){
     const text=String(model||'').trim().replace(/\s+/g,' ');
     let m,last=null;CAP_RE.lastIndex=0;
@@ -304,12 +409,13 @@
     const unit=last[3].toUpperCase();
     return {series:series,capacity:last[2]+unit,size:parseFloat(last[2].replace(',','.'))*(unit==='TB'?1024:1)};
   }
-  function buildGroups(){
+  function seriesKey(row){const parts=splitModel(row.model);return parts?'s:'+parts.series.toLowerCase():'m:'+row.id;}
+  function buildGroups(rows){
     const groups=[],byKey={};
-    (data[active]||[]).forEach(row=>{
+    rows.forEach(row=>{
       const parts=splitModel(row.model);
       const key=parts?'s:'+parts.series.toLowerCase():'m:'+row.id;
-      if(!byKey[key]){byKey[key]={series:parts?parts.series:null,items:[]};groups.push(byKey[key]);}
+      if(!byKey[key]){byKey[key]={key:key,series:parts?parts.series:null,items:[]};groups.push(byKey[key]);}
       byKey[key].items.push({row:row,parts:parts});
     });
     groups.forEach(g=>{
@@ -321,41 +427,123 @@
     // Seri yang semuanya Harga Normal tampil paling atas; sisanya ikut urutan file upload.
     return groups.filter(g=>g.allNormal).concat(groups.filter(g=>!g.allNormal));
   }
+
+  // ---------- Filter: cari, status, seri ----------
+  const FILTERS=[['all','Semua',()=>true],['up','Harga naik',r=>changeDir(r)==='up'],['down','Harga turun',r=>changeDir(r)==='down'],['new','Produk baru',r=>changeDir(r)==='new'],['active','Promo aktif',r=>['active','today'].includes(periodStatus(r.period).key)]];
+  function matchesQuery(row){
+    if(!query)return true;
+    const text=String(row.model||'').toLowerCase().replace(/\s+/g,' ');
+    return query.toLowerCase().split(/\s+/).filter(Boolean).every(t=>text.includes(t));
+  }
+  function filteredRows(){
+    const f=FILTERS.find(x=>x[0]===statusFilter)||FILTERS[0];
+    return (data[active]||[]).filter(r=>f[2](r)&&matchesQuery(r)&&(!seriesFilter||seriesKey(r)===seriesFilter));
+  }
+  function visibleRows(){return normalFirst(filteredRows());}
+
+  function renderMeta(){
+    const rows=data[active]||[];
+    const info=meta[active]||{};
+    const periods=new Map();
+    rows.forEach(r=>{const k=periodKey(r.period);if(!periods.has(k))periods.set(k,{period:isNormalPrice(r.period)?NORMAL_PRICE:String(r.period||'').trim(),count:0});periods.get(k).count++;});
+    const cards=[...periods.values()].map(p=>Object.assign(p,{st:periodStatus(p.period)})).sort((a,b)=>a.st.order-b.st.order).map(p=>{
+      const title={active:'Promo aktif',today:'Berakhir hari ini',expired:'Sudah berakhir',upcoming:'Belum mulai',normal:'Harga normal',unknown:'Periode'}[p.st.key];
+      return '<div class="pl-card '+p.st.key+'"><div class="pl-card-label">'+title+'</div><div class="pl-card-value">'+esc(p.st.key==='normal'?'Belum ada promo':p.period)+' <small>· '+p.count+' SKU</small></div></div>';
+    });
+    const dirs={up:0,down:0,new:0};
+    rows.forEach(r=>{const d=changeDir(r);if(d)dirs[d]++;});
+    if(rows.length&&mode==='customer'){
+      if(info.updated)cards.push('<div class="pl-card"><div class="pl-card-label">Diupdate</div><div class="pl-card-value">'+esc(info.updated)+'</div></div>');
+    }else if(rows.length){
+      const bits=[];
+      if(dirs.up)bits.push('<b class="up">'+dirs.up+' naik</b>');
+      if(dirs.down)bits.push('<b class="down">'+dirs.down+' turun</b>');
+      if(dirs.new)bits.push('<b class="new">'+dirs.new+' baru</b>');
+      cards.push('<div class="pl-card"><div class="pl-card-label">'+(info.updated?'Diupdate '+esc(info.updated):'Dibanding periode lalu')+'</div><div class="pl-card-value">'+(bits.join(' · ')||'<small>Tidak ada perubahan</small>')+'</div></div>');
+    }
+    metaNode.innerHTML=cards.join('');
+    metaNode.hidden=!cards.length;
+  }
+  function renderFilters(){
+    const rows=data[active]||[];
+    filterNode.innerHTML=FILTERS.map(f=>{
+      const n=rows.filter(f[2]).length;
+      if(f[0]!=='all'&&!n&&statusFilter!==f[0])return '';
+      if(mode==='customer'&&['up','down','new'].includes(f[0])&&statusFilter!==f[0])return '';
+      return '<button type="button" class="pl-chip'+(statusFilter===f[0]?' active':'')+'" data-filter="'+f[0]+'">'+f[1]+(f[0]==='all'?'':' <small>'+n+'</small>')+'</button>';
+    }).join('');
+    const groups=buildGroups(rows).filter(g=>g.series);
+    seriesNode.innerHTML=groups.length>1?'<button type="button" class="pl-chip'+(!seriesFilter?' active':'')+'" data-series="">Semua seri</button>'+groups.map(g=>'<button type="button" class="pl-chip'+(seriesFilter===g.key?' active':'')+'" data-series="'+esc(g.key)+'">'+esc(g.series.replace(/^iPhone\s+/i,''))+'</button>').join(''):'';
+  }
   function rowHtml(row,parts,showPeriod){
     return '<tr data-id="'+row.id+'" class="price-row'+(isNormalPrice(row.period)?' price-normal':'')+'">'+normalCells(row,parts,showPeriod)+'</tr>';
   }
+  let groupsShown=[];
   function render(){
-    renderMeta();
-    const rows=data[active]||[];count.textContent=rows.length+' produk';
-    if(!rows.length){firstHead.textContent='Kapasitas';body.innerHTML='<tr><td colspan="'+COLS+'" class="price-empty">Belum ada pricelist untuk kategori ini.</td></tr>';return;}
-    const groups=buildGroups();
+    document.body.classList.toggle('price-customer',mode==='customer');
+    document.querySelectorAll('.pl-mode button').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));
+    renderMeta();renderFilters();
+    const all=data[active]||[];
+    const rows=filteredRows();
+    count.textContent=rows.length===all.length?all.length+' produk':rows.length+' dari '+all.length+' produk';
+    document.getElementById('priceCopy').textContent=rows.length===all.length?'Copy untuk WhatsApp':'Copy '+rows.length+' produk';
+    if(!rows.length){firstHead.textContent='Kapasitas';body.innerHTML='<tr><td colspan="'+cols()+'" class="price-empty">'+(all.length?'Tidak ada produk yang cocok dengan filter.':'Belum ada pricelist untuk kategori ini.')+'</td></tr>';groupsShown=[];return;}
+    const groups=buildGroups(rows);groupsShown=groups;
     firstHead.textContent=groups.every(g=>g.series)?'Kapasitas':(groups.some(g=>g.series)?'Kapasitas / Model':'Model');
-    body.innerHTML=groups.map(g=>{
+    body.innerHTML=groups.map((g,i)=>{
       let html='';
       if(g.series){
-        const badge=g.mixed?'':(g.allNormal?'<span class="price-normal-badge">'+NORMAL_PRICE+'</span>':(g.period?'<span class="price-promo-badge">Promo '+esc(g.period)+'</span>':''));
-        html='<tr class="price-group"><td colspan="'+COLS+'"><div class="price-group-head"><span class="price-group-name">'+esc(g.series)+'</span>'+badge+'</div></td></tr>';
+        const badge=g.mixed?'':(g.allNormal?'<span class="price-normal-badge">'+NORMAL_PRICE+'</span>':(g.period?periodBadge(g.period):''));
+        html='<tr class="price-group"><td colspan="'+cols()+'"><div class="price-group-head"><span class="price-group-name">'+esc(g.series)+'</span><span class="pl-group-right">'+badge+'<button type="button" class="pl-copy-series" data-group="'+i+'" aria-label="Copy '+esc(g.series)+' untuk WhatsApp">Copy</button></span></div></td></tr>';
       }
       return html+g.items.map(x=>rowHtml(x.row,x.parts,!g.series||g.mixed)).join('');
     }).join('');
   }
-  tabs.forEach(tab=>tab.addEventListener('click',function(){active=tab.dataset.category;tabs.forEach(x=>x.classList.toggle('active',x===tab));render();}));
-  document.getElementById('priceCopy').addEventListener('click',async function(){
-    const label={iphone:'IPHONE',mac:'MAC/MACBOOK',ipad:'IPAD',acc:'ACC'}[active];
-    const text=['*PRICELIST APPLE - '+label+'*',...visibleRows().map(row=>isNormalPrice(row.period)
-      ?row.model+' | SRP '+money(row.srp_promo)+' | STP '+money(row.stp_promo)+' | '+NORMAL_PRICE
-      :row.model+' | SRP Promo '+money(row.srp_promo)+' | STP Promo '+money(row.stp_promo)+' | '+row.period)].join('\n');
-    try{await navigator.clipboard.writeText(text);this.textContent='Berhasil disalin';setTimeout(()=>this.textContent='Copy untuk WhatsApp',1600);}catch(error){alert('Browser belum mengizinkan copy otomatis.');}
-  });
-  render();
-
-
   function normalCells(row,parts,showPeriod){
     const period=showPeriod&&row.period?'<span class="price-row-period">'+esc(isNormalPrice(row.period)?NORMAL_PRICE:row.period)+'</span>':'';
-    const note=noteHtml(row);
-    return '<td'+(parts?'':' class="price-model-full"')+'>'+esc(parts?parts.capacity:row.model)+period+(note?'<span class="price-note-inline">'+note+'</span>':'')+'</td><td class="num">'+num(row.stp_promo)+'</td><td class="num srp">'+num(row.srp_promo)+'</td><td class="price-note">'+note+'</td>'+
-      (isAdmin?'<td class="price-actions"><button type="button" data-action="edit" aria-label="Edit '+esc(row.model)+'">✏<span class="price-edit-label"> Edit</span></button></td>':'');
+    const note=noteHtml(row),margin=marginHtml(row);
+    return '<td class="c-cap'+(parts?'':' price-model-full')+'">'+esc(parts?parts.capacity:row.model)+period+'<span class="price-note-inline dealer-only">'+note+' <span class="pl-inline-margin">Margin '+margin+'</span></span></td>'+
+      '<td class="num c-stp dealer-only">'+num(row.stp_promo)+'</td><td class="num srp c-srp">'+num(row.srp_promo)+'</td>'+
+      '<td class="num c-margin price-margin dealer-only">'+margin+'</td><td class="price-note c-note dealer-only">'+note+'</td>'+
+      (isAdmin?'<td class="price-actions c-act"><button type="button" data-action="edit" aria-label="Edit '+esc(row.model)+'" title="Edit">✏</button></td>':'');
   }
+
+  // ---------- Copy WhatsApp: Dealer = SRP + STP, Customer = SRP saja ----------
+  function copyLine(row,label,withPeriod){
+    const p=isNormalPrice(row.period)?NORMAL_PRICE:row.period;
+    const tail=withPeriod?' | '+p:'';
+    if(mode==='customer')return label+' | '+money(row.srp_promo)+tail;
+    return isNormalPrice(row.period)?label+' | SRP '+money(row.srp_promo)+' | STP '+money(row.stp_promo)+tail
+      :label+' | SRP Promo '+money(row.srp_promo)+' | STP Promo '+money(row.stp_promo)+tail;
+  }
+  async function copyText(button,text,label){
+    try{await navigator.clipboard.writeText(text);button.textContent='Tersalin';setTimeout(()=>button.textContent=label,1600);}catch(error){alert('Browser belum mengizinkan copy otomatis.');}
+  }
+  document.getElementById('priceCopy').addEventListener('click',function(){
+    const label={iphone:'IPHONE',mac:'MAC/MACBOOK',ipad:'IPAD',acc:'ACC'}[active];
+    const text=['*PRICELIST APPLE - '+label+'*',...visibleRows().map(row=>copyLine(row,row.model,true))].join('\n');
+    copyText(this,text,this.textContent);
+  });
+  body.addEventListener('click',function(event){
+    const button=event.target.closest('.pl-copy-series');if(!button)return;
+    const g=groupsShown[Number(button.dataset.group)];if(!g)return;
+    const head='*'+g.series+'*'+(g.period?' — '+(isNormalPrice(g.period)?NORMAL_PRICE:'Promo '+g.period):'');
+    const text=[head,...g.items.map(x=>copyLine(x.row,x.parts?x.parts.capacity:x.row.model,!g.period))].join('\n');
+    copyText(button,text,'Copy');
+  });
+
+  tabs.forEach(tab=>tab.addEventListener('click',function(){active=tab.dataset.category;seriesFilter='';statusFilter='all';tabs.forEach(x=>x.classList.toggle('active',x===tab));render();}));
+  filterNode.addEventListener('click',e=>{const b=e.target.closest('[data-filter]');if(!b)return;statusFilter=b.dataset.filter;render();});
+  seriesNode.addEventListener('click',e=>{const b=e.target.closest('[data-series]');if(!b)return;seriesFilter=b.dataset.series;render();});
+  searchInput.addEventListener('input',()=>{query=searchInput.value.trim();render();});
+  document.querySelectorAll('.pl-mode button').forEach(b=>b.addEventListener('click',()=>{
+    mode=b.dataset.mode;
+    if(mode==='customer'&&['up','down','new'].includes(statusFilter))statusFilter='all';
+    try{localStorage.setItem('priceMode',mode);}catch(error){}
+    render();
+  }));
+  render();
+
   if(isAdmin){
     const form=document.getElementById('priceManualForm');
     const addButton=document.getElementById('priceManualAdd');
@@ -377,7 +565,7 @@
         if(tr.classList.contains('price-edit'))return;
         tr.classList.add('price-edit');
         const labels={model:'Model',stp_promo:'STP Promo',srp_promo:'SRP Promo',period:'Period'};
-        tr.innerHTML='<td colspan="'+COLS+'" class="price-edit-cell"><div class="price-edit-grid">'+['model','stp_promo','srp_promo','period'].map(key=>'<label>'+labels[key]+'<input name="'+key+'" '+(key.includes('promo')?'inputmode="numeric" ':'maxlength="'+(key==='model'?500:100)+'" ')+'value="'+esc(key.includes('promo')?Number(row[key]).toLocaleString('id-ID'):row[key])+'"></label>').join('')+'</div>'+
+        tr.innerHTML='<td colspan="'+cols()+'" class="price-edit-cell"><div class="price-edit-grid">'+['model','stp_promo','srp_promo','period'].map(key=>'<label>'+labels[key]+'<input name="'+key+'" '+(key.includes('promo')?'inputmode="numeric" ':'maxlength="'+(key==='model'?500:100)+'" ')+'value="'+esc(key.includes('promo')?Number(row[key]).toLocaleString('id-ID'):row[key])+'"></label>').join('')+'</div>'+
           '<div class="price-edit-buttons"><button type="button" data-action="save">Simpan</button><button type="button" data-action="cancel">Batal</button><button type="button" class="price-delete" data-action="delete">Hapus</button></div><span class="price-row-error" role="alert"></span></td>';
         tr.querySelector('input').focus();return;
       }
