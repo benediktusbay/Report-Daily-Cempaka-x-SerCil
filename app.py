@@ -605,6 +605,16 @@ class PJPPlan(db.Model):
     __table_args__ = (db.UniqueConstraint('plan_date', 'salesman', 'bp_code', name='uq_pjp_plan_day_sales_bp'),)
 
 
+class DealerLocation(db.Model):
+    """Titik lokasi dealer dari check-in AppSheet semua salesman (semua brand), untuk depo & Maps."""
+    id = db.Column(db.Integer, primary_key=True)
+    bp_code = db.Column(db.String(80), unique=True, nullable=False, index=True)
+    lat = db.Column(db.Float, nullable=False)
+    lng = db.Column(db.Float, nullable=False)
+    points = db.Column(db.Integer, default=0, nullable=False)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+
+
 class PJPLeave(db.Model):
     """Cuti/Sakit/Izin salesman yang diinput Admin (per hari penuh)."""
     id = db.Column(db.Integer, primary_key=True)
@@ -2579,6 +2589,38 @@ def pjp_import_plan(file, uploaded_by):
     return len(rows), fixed, scope
 
 
+PJP_LATLNG = re.compile(r'^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$')
+
+
+def _pjp_latlng(value):
+    m = PJP_LATLNG.match(value or '')
+    if not m:
+        return None
+    lat, lng = float(m.group(1)), float(m.group(2))
+    return (lat, lng) if -90 <= lat <= 90 and -180 <= lng <= 180 and (lat, lng) != (0.0, 0.0) else None
+
+
+def _pjp_save_dealer_locations(points):
+    """Gabungkan median titik per dealer dari file ini ke tabel DealerLocation."""
+    if not points:
+        return
+    existing = {}
+    bps = list(points)
+    for i in range(0, len(bps), 500):
+        existing.update({r.bp_code: r for r in DealerLocation.query.filter(DealerLocation.bp_code.in_(bps[i:i + 500]))})
+    for bp, pts in points.items():
+        lat = sorted(p[0] for p in pts)[len(pts) // 2]
+        lng = sorted(p[1] for p in pts)[len(pts) // 2]
+        row = existing.get(bp)
+        if row is None:
+            db.session.add(DealerLocation(bp_code=bp, lat=lat, lng=lng, points=len(pts)))
+        else:
+            total = (row.points or 0) + len(pts)
+            row.lat = (row.lat * (row.points or 0) + lat * len(pts)) / total
+            row.lng = (row.lng * (row.points or 0) + lng * len(pts)) / total
+            row.points = total
+
+
 def pjp_import_appsheet(file):
     """Import export AppSheet: Visit/Call beserta jam check-in/out, durasi, lokasi, dan Sakit/Izin.
 
@@ -2592,18 +2634,22 @@ def pjp_import_appsheet(file):
     if missing:
         raise ValueError('Kolom AppSheet kurang: ' + ', '.join(missing))
     team = known_apple_salesmen()
-    parsed = {}
+    parsed, dealer_points = {}, {}
     for _, raw in frame.iterrows():
         checkin = pd.to_datetime(raw.get(cols['tgl kunjungan']), errors='coerce')
         if pd.isna(checkin):
             continue  # termasuk baris catatan "Applied filters" di akhir export
         activity = _pjp_cell(raw, cols['aktivitas']).title()
         salesman = canonical_salesman(raw.get(cols['nama sales']))
-        if activity not in PJP_ACTIVITY_TYPES or salesman not in team:
-            continue
         dealer = _pjp_cell(raw, cols['nama dealer'])
         match = re.match(r'^(\d+)\s+(.*)$', dealer)
         bp = normalize_bp(match.group(1)) if match else ''
+        # Lokasi dealer diambil dari semua salesman (semua brand); detail visit hanya tim Apple.
+        point = _pjp_latlng(_pjp_cell(raw, cols.get('lokasi'))) if bp and activity == 'Visit' else None
+        if point:
+            dealer_points.setdefault(bp, []).append(point)
+        if activity not in PJP_ACTIVITY_TYPES or salesman not in team:
+            continue
         if activity in ('Visit', 'Call') and not bp:
             continue
         checkout = pd.to_datetime(raw.get(cols.get('tgl selesai kunjungan')), errors='coerce') \
@@ -2620,7 +2666,9 @@ def pjp_import_appsheet(file):
             result=_pjp_cell(raw, cols.get('hasil visit')), result_note=_pjp_cell(raw, cols.get('keterangan hasil visit')),
             duration=_pjp_cell(raw, cols.get('durasi kunjungan'))[:40], location=_pjp_cell(raw, cols.get('lokasi'))[:160],
         )
+    _pjp_save_dealer_locations(dealer_points)
     if not parsed:
+        db.session.commit()
         return len(frame), 0, 0
     names = {p['salesman'] for p in parsed.values()}
     dates = {p['activity_date'] for p in parsed.values()}
@@ -2723,6 +2771,8 @@ def build_pjp_data(month):
             points.setdefault(normalize_bp(bp), []).append((float(m.group(1)), float(m.group(2))))
     coords = {bp: (sorted(p[0] for p in pts)[len(pts) // 2], sorted(p[1] for p in pts)[len(pts) // 2])
               for bp, pts in points.items()}
+    # Lokasi dari check-in semua salesman (semua brand) diutamakan karena cakupannya lebih luas.
+    coords.update({r.bp_code: (r.lat, r.lng) for r in DealerLocation.query.all()})
     reference = [(coords[bp], known_depo(bp)) for bp in coords if known_depo(bp)]
 
     def geo_depo(bp, allowed):
@@ -2746,7 +2796,7 @@ def build_pjp_data(month):
                     depo = next(iter(own))
                 else:
                     allowed = own or set(AREA_DEPOS)
-                    depo = geo_depo(bp, allowed) or depo or '/'.join(d for d in AREA_DEPOS if d in allowed) or 'Lainnya'
+                    depo = geo_depo(bp, allowed) or depo or ''  # tidak diketahui: hanya ikut 'Semua depo'
             depo_cache[key] = depo
         return depo_cache[key]
 
@@ -2785,8 +2835,8 @@ def build_pjp_data(month):
     active = {p.salesman for p in plans} | {a.salesman for a in acts} | {s for s, _ in dealer_keys}
     salesmen = []
     for s in order_salesmen(active & team):
-        depos = sorted({dealer_depo(s2, bp) for s2, bp in dealer_keys if s2 == s}, key=lambda d: (d == 'Lainnya', d))
-        salesmen.append({'id': s, 'name': s, 'depos': depos or ['Lainnya']})
+        depos = sorted({dealer_depo(s2, bp) for s2, bp in dealer_keys if s2 == s} - {''})
+        salesmen.append({'id': s, 'name': s, 'depos': depos})
     latest_billing = db.session.query(db.func.max(Billing.billing_date)).scalar()
     return {
         'month': month, 'monthStart': start.isoformat(), 'monthEnd': end.isoformat(),
@@ -2797,6 +2847,7 @@ def build_pjp_data(month):
         'plans': [{'d': p.plan_date.isoformat(), 's': p.salesman, 'bp': p.bp_code, 'f': p.frequency or '-',
                    'depo': dealer_depo(p.salesman, p.bp_code)} for p in plans],
         'visits': visits, 'bills': {k: round(v) for k, v in bills.items()}, 'dinfo': dinfo,
+        'locs': {bp: f'{coords[bp][0]:.6f},{coords[bp][1]:.6f}' for _, bp in dealer_keys if bp in coords},
         'leave': [{'id': l.id, 's': l.salesman, 'a': l.start_date.isoformat(), 'b': l.end_date.isoformat(),
                    'j': l.kind, 'k': l.note or ''} for l in leaves],
     }

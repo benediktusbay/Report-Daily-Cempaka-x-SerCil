@@ -268,7 +268,7 @@ const isWorkday = iso => parse(iso).getDay() !== 0 && !HOLI.has(iso);
 const toMin = t => { if (!t) return 0; const [h, m] = t.split(":").map(Number); return h * 60 + m; };
 function toast(msg) { const t = $("pjpToast"); t.textContent = msg; t.classList.add("show"); clearTimeout(window._pjpT); window._pjpT = setTimeout(() => t.classList.remove("show"), 2600); }
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
-const EMPTY_INFO = { target: 0, actual: 0, bo: false, qvo: false, lastOrder: null, depo: "Lainnya" };
+const EMPTY_INFO = { target: 0, actual: 0, bo: false, qvo: false, lastOrder: null, depo: "" };
 const dealerInfo = (s, bp) => DATA.dinfo[s + "|" + bp] || EMPTY_INFO;
 
 // ---------------- model ----------------
@@ -358,7 +358,7 @@ const typeBadge = t => `<span class="badge ${{ "Sesuai plan": "g", "Pindah hari"
 const compColor = v => v == null ? "#94a3b8" : v >= 75 ? "#16a34a" : v < 50 ? "#dc2626" : "#f59e0b";
 const miniBar = v => `<span class="mini"><b class="num" style="color:${compColor(v)}">${fPct(v)}</b><span class="track"><i style="width:${Math.min(v || 0, 100)}%;background:${compColor(v)}"></i></span></span>`;
 const ecBadge = v => v == null ? `<span class="zero">–</span>` : `<span class="badge ${v >= 50 ? "g" : "r"}">${fPct(v)}</span>`;
-const depoBadge = d => `<span class="badge n">${esc(d)}</span>`;
+const depoBadge = d => d ? `<span class="badge n">${esc(d)}</span>` : `<span class="zero">–</span>`;
 const statusBadge = s => `<span class="badge ${{ Terlaksana: "g", Terlewat: "r", "Pindah hari": "o", "Hanya call": "v", "Cuti/sakit": "n", "Akan datang": "n" }[s]}">${s}</span>`;
 
 // ---------------- generic table ----------------
@@ -584,7 +584,7 @@ function renderQual(r) {
 // ---------------- PJP hari ini ----------------
 function nextWorkday(iso) { let d = addDays(iso, 1); while (!isWorkday(d)) d = addDays(d, 1); return d; }
 function latestFor(s, bp, before) { return M.CHK.filter(c => c.s === s && c.bp === bp && (c.d + c.t) < before).sort((a, b) => (b.d + b.t).localeCompare(a.d + a.t))[0]; }
-function lastLoc(bp) { const c = M.CHK.filter(x => x.bp === bp && x.loc).sort((a, b) => (b.d + b.t).localeCompare(a.d + a.t))[0]; return c?.loc; }
+function lastLoc(bp) { const c = M.CHK.filter(x => x.bp === bp && x.loc).sort((a, b) => (b.d + b.t).localeCompare(a.d + a.t))[0]; return c?.loc || (DATA.locs || {})[bp]; }
 function dealerCard(p, opts = {}) {
   const pr = priority(p.s, p.bp), done = p.visit, loc = lastLoc(p.bp);
   const prev = done || latestFor(p.s, p.bp, p.d + "00:00");
@@ -598,7 +598,7 @@ function dealerCard(p, opts = {}) {
   else st = '<span class="badge n">Belum</span>';
   const cls = done ? "done" : "p-" + pr.p.toLowerCase();
   return `<div class="dcard ${cls}">
-    <div class="dtop"><div><div class="dname">${esc(p.dealer)}</div><div class="dsub">${esc(p.bp)} · ${esc(p.f)} · ${esc(p.depo)}${opts.date ? " · plan " + fDateS(p.d) : ""}</div></div>
+    <div class="dtop"><div><div class="dname">${esc(p.dealer)}</div><div class="dsub">${esc(p.bp)} · ${esc(p.f)}${p.depo ? " · " + esc(p.depo) : ""}${opts.date ? " · plan " + fDateS(p.d) : ""}</div></div>
       <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">${pr.p !== "Normal" ? prBadge(pr.p) : ""}${st}</div></div>
     <div class="dgrid">
       <div><span class="lbl">Bulan ini</span><b>${pr.actual ? fRpS(pr.actual) : "Rp 0"}</b>${pr.target ? ` / ${fRpS(pr.target)}` : ' <span class="zero">(non target)</span>'}</div>
@@ -607,7 +607,7 @@ function dealerCard(p, opts = {}) {
       <div><span class="lbl">Order terakhir</span>${pr.lastOrder ? `<b>${fDateS(pr.lastOrder)}</b> <span class="zero">(${daysAgo} hari lalu)</span>` : '<span class="zero">Belum ada (6 bln)</span>'}</div>
     </div>
     <div class="dnote">${prev ? `<b>${prev === done ? "Hasil visit hari ini" : "Aktivitas terakhir " + fDateS(prev.d) + " (" + prev.a + ")"}:</b> ${esc(prev.h || "–")}${prev.k ? " — " + esc(prev.k.replace(/\n+/g, " · ").slice(0, 140)) : ""}` : "<b>Belum ada catatan visit sebelumnya.</b>"}</div>
-    <div class="dact">${loc ? `<a class="btn sm" href="https://www.google.com/maps?q=${encodeURIComponent(loc)}" target="_blank" rel="noopener">Buka di Maps</a>` : '<span class="zero" style="font-size:11.5px">Lokasi belum ada (belum pernah check-in)</span>'}</div>
+    <div class="dact">${loc ? `<a class="btn sm" href="https://www.google.com/maps?q=${encodeURIComponent(loc)}" target="_blank" rel="noopener">Buka di Maps</a>` : '<span class="zero" style="font-size:11.5px">Lokasi belum ada (belum pernah di-check-in salesman mana pun)</span>'}</div>
   </div>`;
 }
 function todayData() {
