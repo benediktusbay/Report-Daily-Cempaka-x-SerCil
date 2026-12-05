@@ -26,6 +26,10 @@
 .price-review-table input{width:100%;min-width:90px;border:1px solid #fcd9b6;border-radius:6px;padding:5px 6px;font-size:13px}
 .price-review-table td.price-flag-cell{color:#b45309;font-size:11px;max-width:220px}
 .price-review-table tr.price-row-fixed td{background:#f0fdf4}
+.price-save-mode{margin:12px 0 0;padding:10px 12px;border:1px solid #dbe4f0;border-radius:10px;background:#f8fbff;font-size:13px;color:#334155}
+.price-save-mode legend{padding:0 4px;color:#64748b;font-size:11px;font-weight:800;text-transform:uppercase}
+.price-save-mode label{display:flex;gap:8px;align-items:flex-start;margin:4px 0;line-height:1.4;cursor:pointer}
+.price-save-mode input{margin-top:3px}
 .price-paste{padding:16px;margin-bottom:16px}.price-paste h2{margin:0 0 8px;font-size:19px}.price-paste textarea{width:100%;min-height:220px;resize:vertical;border:1px solid #cbd5e1;border-radius:9px;padding:12px;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}.price-paste-actions{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-top:10px}.price-paste-actions .price-field{min-width:180px}.price-review-table select{min-width:105px;border:1px solid #fcd9b6;border-radius:6px;padding:5px 6px}
 .price-admin-tools{display:flex;justify-content:flex-end;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:16px}.price-admin-toggle{margin:0}.price-admin-toggle:not([open]){flex:0 0 auto;width:max-content;max-width:100%;padding:0;border:0;background:transparent;box-shadow:none}.price-admin-toggle[open]{flex:1 0 100%;width:100%;order:2;padding:15px;border:1px solid #dbe3ed;border-radius:12px;background:#fff}.price-admin-toggle>summary{display:inline-flex;align-items:center;min-height:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;color:#475569;font-size:14px;font-weight:800;line-height:1.25;white-space:nowrap;cursor:pointer;list-style:none}.price-admin-toggle>summary::-webkit-details-marker{display:none}.price-admin-toggle>summary::before{content:'▶';display:inline-block;width:12px;font-size:9px}.price-admin-toggle[open]>summary::before{content:'▼'}.price-paste-body{margin-top:14px}
 .price-admin-master{margin:0 0 16px;border:0;background:transparent;box-shadow:none}.price-admin-master>summary{display:flex;justify-content:flex-end;align-items:center;padding:0;border:0;background:transparent;box-shadow:none;color:#475569;font-size:14px;font-weight:800;line-height:1.25;cursor:pointer;list-style:none}.price-admin-master>summary::-webkit-details-marker{display:none}.price-admin-master>summary::before{content:'▶';display:inline-block;width:12px;font-size:9px}.price-admin-master[open]>summary::before{content:'▼'}.price-admin-master-body{margin-top:14px}
@@ -175,6 +179,11 @@
     <h2 style="margin:0 0 12px;font-size:18px">Preview data baru</h2>
     <div class="price-review-summary" id="priceReviewSummary"></div>
     <div class="price-review-table-wrap" id="priceReviewTableWrap" style="display:none"></div>
+    <fieldset class="price-save-mode" id="priceSaveMode">
+      <legend>Cara simpan</legend>
+      <label><input type="radio" name="priceSaveMode" value="update" checked> <b>Update sebagian</b> — hanya model di file yang diganti/ditambah, model lain tetap</label>
+      <label><input type="radio" name="priceSaveMode" value="replace"> <b>Ganti semua</b> — pricelist kategori diganti penuh dengan isi file (model yang tidak ada di file terhapus)</label>
+    </fieldset>
     <div class="price-review-actions">
       <button type="button" class="price-btn warn" id="priceReviewToggle" style="display:none">Review Data Bermasalah</button>
       <button type="button" class="price-btn save" id="priceSaveButton" style="display:none">Simpan ke Database</button>
@@ -1116,9 +1125,18 @@
     if(Object.values(pending).some(item=>item.rows.some(row=>row.errors.length))){renderReview();return;}
     const categories=Object.keys(pending);
     const labels={iphone:'iPhone',mac:'Mac/MacBook',ipad:'iPad',acc:'ACC'};
+    const modeInput=document.querySelector('input[name="priceSaveMode"]:checked');
+    const saveMode=modeInput?modeInput.value:'update';
     for(const cat of categories){
-      const uniqueModels=new Set(pending[cat].rows.map(row=>rowKey(row))).size;
-      if(!window.confirm('Pricelist '+labels[cat]+' lama akan diganti dengan '+uniqueModels+' produk baru. Lanjutkan?'))return;
+      const fileKeys=new Set(pending[cat].rows.map(row=>rowKey(row)));
+      const oldKeys=new Set((data[cat]||[]).map(row=>rowKey(row)));
+      const updated=[...fileKeys].filter(k=>oldKeys.has(k)).length;
+      const added=fileKeys.size-updated;
+      const kept=oldKeys.size-updated;
+      const message=saveMode==='update'
+        ?'Update sebagian Pricelist '+labels[cat]+':\n- '+updated+' produk diperbarui\n- '+added+' produk baru ditambahkan\n- '+kept+' produk lain tetap\n\nLanjutkan?'
+        :'GANTI SEMUA Pricelist '+labels[cat]+':\n- '+fileKeys.size+' produk dari file disimpan\n- '+kept+' produk lama yang tidak ada di file akan TERHAPUS\n\nLanjutkan?';
+      if(!window.confirm(message))return;
     }
     saveButton.disabled=true;
     let totalLoaded=0,totalSkipped=0,totalDuplicate=0,totalWarnings=0;const saveFailed=[],savedMessages=[];
@@ -1139,7 +1157,7 @@
         return item;
       });
       try{
-        const response=await fetch('{{ url_for("upload_pricelist_image") }}',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({category:cat,source:pending[cat].source||'image',filename:pending[cat].filename,rows:payloadRows})});
+        const response=await fetch('{{ url_for("upload_pricelist_image") }}',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({category:cat,mode:saveMode,source:pending[cat].source||'image',filename:pending[cat].filename,rows:payloadRows})});
         const resultJson=await response.json();
         if(!response.ok||!resultJson.ok){saveFailed.push(cat+': '+(resultJson.message||'gagal disimpan'));continue;}
         totalLoaded+=Number(resultJson.rows_loaded)||0;
@@ -1287,7 +1305,7 @@
       const allRows=Object.values(pending).flatMap(item=>item.rows);
       const blocked=allRows.filter(row=>row.errors&&row.errors.length).length;
       const perCategory=Object.keys(pending).map(cat=>({iphone:'iPhone',mac:'Mac/MacBook',ipad:'iPad',acc:'ACC'}[cat]||cat)+' '+pending[cat].rows.length).join(', ');
-      showExcelProgress(total+' baris dari '+used+' sheet ('+perCategory+'); '+blank+' baris kosong dilewati; '+blocked+' perlu diperbaiki. Kategori yang ada di file akan menggantikan pricelist lamanya.',blocked?'':'success');
+      showExcelProgress(total+' baris dari '+used+' sheet ('+perCategory+'); '+blank+' baris kosong dilewati; '+blocked+' perlu diperbaiki. Pilih cara simpan (Update sebagian / Ganti semua) di bawah sebelum menyimpan.',blocked?'':'success');
     });
   }
 

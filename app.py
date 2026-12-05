@@ -5044,6 +5044,11 @@ def upload_pricelist_image():
     filename = secure_filename(normalize_text(payload.get('filename')) or
                                ({'paste': 'paste-table', 'excel': 'pricelist.xlsx'}.get(source, 'pricelist.jpg')))
     rows = payload.get('rows') or []
+    # mode 'update' = hanya ganti/tambah model yang ada di file, model lain tetap.
+    # mode 'replace' = ganti seluruh pricelist kategori (perilaku lama, default untuk kompatibilitas).
+    mode = normalize_text(payload.get('mode') or 'replace').lower()
+    if mode not in ('replace', 'update'):
+        return jsonify({'ok': False, 'message': 'Mode simpan pricelist tidak valid.'}), 400
     if category not in PRICELIST_CATEGORIES:
         return jsonify({'ok': False, 'message': 'Kategori pricelist tidak valid.'}), 400
     if source not in ('image', 'paste', 'excel'):
@@ -5092,31 +5097,64 @@ def upload_pricelist_image():
         for key, row in cleaned.items():
             # Kategori belum pernah punya pricelist: belum ada pembanding (NULL).
             previous[key] = pricelist_previous_prices(old_by_model.get(key), row) if old_items else (None, None)
-        PricelistItem.query.filter_by(category=category).delete(synchronize_session=False)
-        for sort_order, (key, row) in enumerate(cleaned.items()):
-            prev_srp, prev_stp = previous[key]
-            db.session.add(PricelistItem(
-                category=category, sort_order=sort_order,
-                updated_at=now, updated_by=session.get('username'),
-                prev_srp_promo=prev_srp, prev_stp_promo=prev_stp, **row,
-            ))
+        updated_count = added_count = kept_count = 0
+        if mode == 'update':
+            # Update sebagian: model yang sama diganti harga & period-nya, model baru ditambah
+            # di urutan paling akhir (halaman tetap mengelompokkan per seri), model lain tidak disentuh.
+            next_order = max((old.sort_order or 0 for old in old_items), default=-1) + 1
+            for key, row in cleaned.items():
+                prev_srp, prev_stp = previous[key]
+                old = old_by_model.get(key)
+                if old is not None:
+                    for field, value in row.items():
+                        setattr(old, field, value)
+                    old.prev_srp_promo, old.prev_stp_promo = prev_srp, prev_stp
+                    old.updated_at = now
+                    old.updated_by = session.get('username')
+                    updated_count += 1
+                else:
+                    db.session.add(PricelistItem(
+                        category=category, sort_order=next_order,
+                        updated_at=now, updated_by=session.get('username'),
+                        prev_srp_promo=prev_srp, prev_stp_promo=prev_stp, **row,
+                    ))
+                    next_order += 1
+                    added_count += 1
+            kept_count = len(old_items) - updated_count
+            expected_rows = len(old_items) + added_count
+        else:
+            PricelistItem.query.filter_by(category=category).delete(synchronize_session=False)
+            for sort_order, (key, row) in enumerate(cleaned.items()):
+                prev_srp, prev_stp = previous[key]
+                db.session.add(PricelistItem(
+                    category=category, sort_order=sort_order,
+                    updated_at=now, updated_by=session.get('username'),
+                    prev_srp_promo=prev_srp, prev_stp_promo=prev_stp, **row,
+                ))
+            expected_rows = len(cleaned)
         db.session.add(PricelistUploadLog(
             category=category, filename=filename, rows_loaded=len(cleaned),
             uploaded_by=session.get('username'), uploaded_at=now,
         ))
         db.session.flush()
         rows_loaded = PricelistItem.query.filter_by(category=category).count()
-        if rows_loaded != len(cleaned):
-            raise RuntimeError('Jumlah baris pricelist setelah insert tidak sesuai.')
+        if rows_loaded != expected_rows:
+            raise RuntimeError('Jumlah baris pricelist setelah simpan tidak sesuai.')
         db.session.commit()
     except Exception:
         db.session.rollback()
         app.logger.exception('Pricelist gagal disimpan')
         return jsonify({'ok': False, 'message': 'Pricelist gagal disimpan; data lama tetap aman.'}), 500
+    label = PRICELIST_CATEGORIES[category]
+    if mode == 'update':
+        message = (f'Pricelist {label}: {updated_count} produk diperbarui, {added_count} produk baru, '
+                   f'{kept_count} produk lain tetap (total {rows_loaded}).')
+    else:
+        message = f'{rows_loaded} produk {label} berhasil menggantikan pricelist sebelumnya.'
     return jsonify({
-        'ok': True,
-        'message': f'{rows_loaded} produk {PRICELIST_CATEGORIES[category]} berhasil menggantikan pricelist sebelumnya.',
+        'ok': True, 'mode': mode, 'message': message,
         'rows_loaded': rows_loaded, 'rows_replaced': rows_replaced, 'rows_skipped': 0,
+        'rows_updated': updated_count, 'rows_added': added_count, 'rows_kept': kept_count,
         'duplicate': duplicate, 'invalid': [], 'redirect': url_for('pricelist'),
     })
 
