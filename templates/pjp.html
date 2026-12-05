@@ -48,7 +48,18 @@ display:flex;flex-direction:column;gap:14px;font-size:13px;line-height:1.45;colo
 .pjp .ph h2{font-size:15px;color:var(--navy)}
 .pjp .hint{font-size:11.5px;color:var(--lt);font-weight:500;display:block;margin-top:1px}
 .pjp .pb{padding:14px}
-.pjp .grid3{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:14px}
+.pjp .grid2{display:grid;grid-template-columns:1.25fr 1fr;gap:14px}
+.pjp table.ecx td{padding:11px 12px;vertical-align:middle}.pjp table.ecx .hint{display:block}
+.pjp table.ecx tfoot td{background:#f8fafc;border-top:1px solid var(--bd2)}
+.pjp .ecbar{display:flex;align-items:center;gap:8px}.pjp .ecbar .badge{min-width:120px;justify-content:center}.pjp .ecbar>b{width:40px;font-size:14px}
+.pjp .ecbar .track,.pjp .lagrow .track{flex:1;min-width:80px;height:8px;background:var(--gy);border-radius:99px;position:relative;overflow:hidden;display:block}
+.pjp .ecbar .track i,.pjp .lagrow .track i{display:block;height:100%;border-radius:99px}
+.pjp .ecbar .track em{position:absolute;left:50%;top:0;bottom:0;width:2px;background:#f59e0b}
+.pjp .lagsum{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px}
+.pjp .lagbox{border:1px solid var(--bd);border-radius:10px;padding:12px}
+.pjp .lagbox span{display:block;font-weight:700;color:var(--mut);font-size:12px}.pjp .lagbox b{display:block;font-size:26px;font-weight:900;margin-top:2px}.pjp .lagbox small{color:var(--lt)}
+.pjp .lagrow{display:flex;align-items:center;gap:10px;padding:7px 14px}.pjp .lagrow>span:first-child{width:56px;font-weight:700;color:var(--mut)}.pjp .lagrow>b{width:72px;text-align:right}
+.pjp .lagnote{padding:6px 14px 14px;color:var(--lt);font-size:12px}
 .pjp .ts{overflow:auto;max-height:460px}
 .pjp table.pt{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px;white-space:nowrap}
 .pjp table.pt th{position:sticky;top:0;z-index:3;background:var(--s2);color:var(--mut);font-size:10.5px;text-transform:uppercase;letter-spacing:.03em;font-weight:800;padding:8px 10px;border-bottom:1px solid var(--bd2);text-align:left;cursor:pointer;user-select:none}
@@ -115,7 +126,7 @@ display:flex;flex-direction:column;gap:14px;font-size:13px;line-height:1.45;colo
 .pjp .upl{display:none}
 .pjp-toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#0b2545;color:#fff;padding:9px 14px;border-radius:9px;font-size:12.5px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:90;max-width:340px;text-align:center}
 .pjp-toast.show{opacity:1}
-@media(max-width:1150px){.pjp .kpis{grid-template-columns:repeat(3,1fr)}.pjp .grid3{grid-template-columns:1fr}}
+@media(max-width:1150px){.pjp .kpis{grid-template-columns:repeat(3,1fr)}.pjp .grid2{grid-template-columns:1fr}}
 @media(max-width:900px){.pjp .lform{grid-template-columns:1fr 1fr}}
 @media(max-width:720px){.pjp .today-top{grid-template-columns:repeat(2,1fr);gap:8px}}
 @media(max-width:620px){.pjp .kpis{grid-template-columns:repeat(2,1fr);gap:8px}.pjp-head h1{font-size:18px}.pjp .kpi-v{font-size:21px}
@@ -183,10 +194,10 @@ display:flex;flex-direction:column;gap:14px;font-size:13px;line-height:1.45;colo
     <div class="panel"><div class="ph"><div><h2>Kinerja Salesman</h2><span class="hint">Klik baris untuk detail plan. Baris merah = kepatuhan &lt; 50%. Badge <span class="badge o">EC 0</span> = ada visit tapi belum ada order. Call tidak dihitung dalam PJP.</span></div></div>
       <div class="ts" style="max-height:none"><table class="pt" id="tbSales"></table></div><div class="detail" id="detail"></div></div>
 
-    <div class="grid3">
-      <div class="panel"><div class="ph"><h2>Ringkasan per Depo</h2></div><div class="pb"><div class="depos" id="depos"></div></div></div>
-      <div class="panel"><div class="ph"><div><h2>EC per Jenis Kunjungan</h2><span class="hint">Per dealer per hari · (EC / jumlah dealer)</span></div></div><div class="pb" id="chEC"></div></div>
-      <div class="panel"><div class="ph"><div><h2>Jeda Visit ke Order</h2><span class="hint">% dari dealer yang order dalam 6 hari setelah visit</span></div></div><div class="pb" id="chLag"></div></div>
+    <div class="panel"><div class="ph"><h2>Ringkasan per Depo</h2></div><div class="pb"><div class="depos" id="depos"></div></div></div>
+    <div class="grid2">
+      <div class="panel"><div class="ph"><div><h2>Kunjungan Langsung Order</h2><span class="hint">Target: minimal separuh dealer yang dikunjungi langsung order di hari itu. Garis oranye = 50%.</span></div></div><div class="ts" style="max-height:none"><table class="pt ecx" id="tbEC"></table></div></div>
+      <div class="panel"><div class="ph"><div><h2>Kunjungan ke Order</h2><span class="hint">Dari dealer yang order dalam 6 hari setelah di-visit</span></div></div><div id="lagBox"></div></div>
     </div>
 
     <div class="panel"><div class="ph"><div><h2>Kepatuhan per Minggu</h2><span class="hint">Senin–Sabtu. Angka besar = kepatuhan PJP (Visit). Kecil = jumlah Visit (V) dan Call (C).</span></div></div>
@@ -297,12 +308,6 @@ function build() {
     c.flags = fl; CHK.push(c);
   });
 
-  // EC: billing salesman yang sama ke dealer yang sama, H+0 s/d H+6.
-  const mkUnit = c => { let lag = null, amt = 0;
-    for (let h = 0; h <= 6; h++) { const a = DATA.bills[c.s + "|" + c.bp + "|" + addDays(c.d, h)]; if (a) { lag = h; amt = a; break; } }
-    return { ...c, lag, amt: lag === 0 ? amt : 0, ecSame: lag === 0, ecWeek: lag != null && weekStart(addDays(c.d, lag)) === weekStart(c.d) }; };
-  const UNITS = [...firstV.values(), ...firstC.values()].map(mkUnit);
-
   // Pasangkan tiap visit "Pindah hari" ke SATU plan dealer itu di minggu yang sama yang tidak di-visit
   // di tanggalnya (tanggal plan terdekat). Visit yang sudah memenuhi plan harinya tidak dipakai ulang.
   const movedFor = new Map();
@@ -312,6 +317,15 @@ function build() {
       .sort((a, b) => Math.abs(parse(a.d) - parse(x.d)) - Math.abs(parse(b.d) - parse(x.d)));
     if (cand.length) movedFor.set(cand[0].s + "|" + cand[0].d + "|" + cand[0].bp, x);
   });
+  // Visit ke dealer yang tidak ada di plan hari itu dan tidak menggantikan plan mana pun = Di luar plan.
+  const pairedVisits = new Set(movedFor.values());
+  CHK.forEach(c => { if (c.type === "Pindah hari" && !pairedVisits.has(c)) c.type = "Di luar plan"; });
+  // EC: billing salesman yang sama ke dealer yang sama, H+0 s/d H+6.
+  const mkUnit = c => { let lag = null, amt = 0;
+    for (let h = 0; h <= 6; h++) { const a = DATA.bills[c.s + "|" + c.bp + "|" + addDays(c.d, h)]; if (a) { lag = h; amt = a; break; } }
+    return { ...c, lag, amt: lag === 0 ? amt : 0, ecSame: lag === 0, ecWeek: lag != null && weekStart(addDays(c.d, lag)) === weekStart(c.d) }; };
+  const UNITS = [...firstV.values(), ...firstC.values()].map(mkUnit);
+
   const PLANS = DATA.plans.map(p => {
     const k = p.s + "|" + p.d + "|" + p.bp, lv = leave.get(p.s + "|" + p.d), v = firstV.get(k), c = firstC.get(k);
     // Patuh hanya jika di-visit tepat di tanggal plan. Visit ke dealer yang sama di hari lain
@@ -446,17 +460,27 @@ function renderMon() {
       <div class="drow" style="border:0"><span>Belum QVO, belum di-visit</span><b style="color:#b45309">${nq}</b></div></div>`;
   }).join("") || `<div class="empty">Belum ada data.</div>`;
 
-  const cats = [["Sesuai plan", m.uV.filter(u => u.type === "Sesuai plan"), "#1769e8"], ["Pindah hari", m.uV.filter(u => u.type === "Pindah hari"), "#1769e8"],
-                ["Di luar plan", m.uV.filter(u => u.type === "Di luar plan"), "#1769e8"], ["Call", m.uC, "#7c3aed"]];
-  $("chEC").innerHTML = `<div class="legend"><span><i style="background:#1769e8"></i>Visit</span><span><i style="background:#7c3aed"></i>Call</span><span><i style="background:#f59e0b"></i>Target 50%</span></div>
-    <div class="vchart"><div class="tline"></div>${cats.map(([n, u, c]) => { const p = pct(u.filter(x => x.ecSame).length, u.length);
-      return `<div class="vcol"><span class="vval">${fPct(p)}</span><div class="vbar" style="height:${(p || 0) * 1.28}px;background:${c};opacity:${u.length ? 1 : .25}"></div></div>`; }).join("")}</div>
-    <div class="vlabels">${cats.map(([n, u]) => `<div><b>${n}</b>(${u.filter(x => x.ecSame).length}/${u.length})</div>`).join("")}</div>`;
-  const lagU = m.uV.filter(u => u.lag != null), tot = lagU.length || 1;
-  const bk = [0,1,2,3,4,5,6].map(h => lagU.filter(u => u.lag === h).length), mx = Math.max(...bk, 1);
-  $("chLag").innerHTML = `<div class="legend"><span><i style="background:#16a34a"></i>Hari sama</span><span><i style="background:#60a5fa"></i>Setelah visit</span></div>
-    <div class="vchart">${bk.map((c, h) => `<div class="vcol"><span class="vval">${lagU.length ? fPct(c / tot * 100) : "–"}</span><div class="vbar" style="height:${c / mx * 128}px;background:${h ? "#60a5fa" : "#16a34a"}"></div></div>`).join("")}</div>
-    <div class="vlabels">${bk.map((c, h) => `<div><b>H+${h}</b>${c} dealer</div>`).join("")}</div>`;
+  // Kunjungan Langsung Order (per dealer per hari, billing salesman yang sama di hari kunjungan)
+  const ecRow = (label, sub, u, color) => { const n = u.length, ec = u.filter(x => x.ecSame).length, p = pct(ec, n);
+    const col = p == null ? "#94a3b8" : p >= 50 ? "#15803d" : "#b91c1c";
+    const tag = !n ? '<span class="badge n">Belum ada</span>' : n < 5 ? '<span class="badge n">Data masih sedikit</span>' : p >= 50 ? '<span class="badge g">Capai target</span>' : '<span class="badge r">Di bawah target</span>';
+    return `<tr><td><b>${label}</b>${sub ? `<span class="hint">${sub}</span>` : ""}</td><td class="right num"><b>${n}</b></td><td class="right num"><b>${ec}</b></td>
+      <td><div class="ecbar"><b class="num" style="color:${col}">${p == null ? "–" : Math.round(p) + "%"}</b><span class="track"><i style="width:${Math.min(p || 0, 100)}%;background:${color || (p >= 50 ? "#16a34a" : "#dc2626")}"></i><em></em></span>${tag}</div></td></tr>`; };
+  const byType = t => m.uV.filter(u => u.type === t);
+  $("tbEC").innerHTML = `<thead><tr><th>Jenis kunjungan</th><th class="right">Dealer dikunjungi</th><th class="right">Langsung order</th><th style="width:44%">Hasil</th></tr></thead><tbody>
+    ${ecRow("Visit sesuai plan", "", byType("Sesuai plan"))}${ecRow("Visit pindah hari", "", byType("Pindah hari"))}${ecRow("Visit di luar plan", "", byType("Di luar plan"))}
+    ${ecRow("Call", "di luar PJP", m.uC, "#7c3aed")}</tbody><tfoot>${ecRow("Total visit", "", m.uV)}</tfoot>`;
+
+  // Kunjungan ke Order: jarak hari dari visit ke order (H+0 s/d H+6)
+  const lagU = m.uV.filter(u => u.lag != null), tot = lagU.length;
+  const cnt = (a, b) => lagU.filter(u => u.lag >= a && u.lag <= b).length;
+  const groups = [["H+0", 0, 0], ["H+1", 1, 1], ["H+2", 2, 2], ["H+3", 3, 3], ["H+4–6", 4, 6]];
+  const mx = Math.max(...groups.map(g => cnt(g[1], g[2])), 1), h0 = cnt(0, 0), hl = cnt(1, 6);
+  $("lagBox").innerHTML = !tot ? `<div class="empty">Belum ada dealer yang order setelah di-visit pada periode ini.</div>` : `
+    <div class="lagsum"><div class="lagbox"><span>H+0 · order di hari kunjungan</span><b style="color:#15803d">${Math.round(h0 / tot * 100)}%</b><small>${h0} dealer</small></div>
+      <div class="lagbox"><span>H+1 s/d H+6</span><b style="color:#1769e8">${Math.round(hl / tot * 100)}%</b><small>${hl} dealer</small></div></div>
+    ${groups.map(([l, a, b]) => { const c = cnt(a, b); return `<div class="lagrow"><span>${l}</span><span class="track"><i style="width:${c / mx * 100}%;background:${a ? "#60a5fa" : "#16a34a"}"></i></span><b>${c} dealer</b></div>`; }).join("")}
+    <div class="lagnote">Dealer yang order di H+1 sampai H+3 layak di-follow up lewat telepon setelah kunjungan.</div>`;
 
   renderWeek(); renderDealer(); renderLog(); renderMissed(r); renderQual(r);
 }

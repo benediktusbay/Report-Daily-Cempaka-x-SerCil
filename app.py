@@ -2707,14 +2707,46 @@ def build_pjp_data(month):
 
     depo_cache = {}
 
+    def known_depo(bp):
+        target = lookup.get(bp)
+        depo = canonical_depo(target.depo) if target is not None else locations.get(bp)
+        return depo if depo and depo != 'Unmapped' else None
+
+    # Lokasi dealer = median titik check-in AppSheet (4 bulan terakhir). Dipakai untuk menebak depo
+    # dealer tanpa Target Master/Cust.Location milik salesman yang memegang lebih dari satu depo.
+    points = {}
+    for bp, loc in db.session.query(AppSheetActivity.bp_code, AppSheetActivity.location).filter(
+            AppSheetActivity.activity_date >= start - dt.timedelta(days=120), AppSheetActivity.activity_date <= win_end,
+            AppSheetActivity.location.isnot(None), AppSheetActivity.bp_code != ''):
+        m = re.match(r'^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$', loc or '')
+        if m:
+            points.setdefault(normalize_bp(bp), []).append((float(m.group(1)), float(m.group(2))))
+    coords = {bp: (sorted(p[0] for p in pts)[len(pts) // 2], sorted(p[1] for p in pts)[len(pts) // 2])
+              for bp, pts in points.items()}
+    reference = [(coords[bp], known_depo(bp)) for bp in coords if known_depo(bp)]
+
+    def geo_depo(bp, allowed):
+        point = coords.get(bp)
+        if not point:
+            return None
+        nearest = sorted(((point[0] - ref[0]) ** 2 + (point[1] - ref[1]) ** 2, depo)
+                         for ref, depo in reference if depo in allowed)[:3]
+        votes = {}
+        for _, depo in nearest:
+            votes[depo] = votes.get(depo, 0) + 1
+        return max(votes, key=lambda d: (votes[d], -[x[1] for x in nearest].index(d))) if votes else None
+
     def dealer_depo(s, bp):
         key = (s, bp)
         if key not in depo_cache:
-            target = lookup.get(bp)
             own = salesman_depos(s)
-            depo = canonical_depo(target.depo) if target is not None else locations.get(bp)
-            if not depo or depo == 'Unmapped' or (own and depo not in own):
-                depo = next(iter(own)) if len(own) == 1 else (depo if depo and depo != 'Unmapped' else 'Lainnya')
+            depo = known_depo(bp)
+            if not depo or (own and depo not in own):
+                if len(own) == 1:
+                    depo = next(iter(own))
+                else:
+                    allowed = own or set(AREA_DEPOS)
+                    depo = geo_depo(bp, allowed) or depo or '/'.join(d for d in AREA_DEPOS if d in allowed) or 'Lainnya'
             depo_cache[key] = depo
         return depo_cache[key]
 
