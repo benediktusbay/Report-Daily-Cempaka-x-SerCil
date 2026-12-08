@@ -37,7 +37,6 @@ display:flex;flex-direction:column;gap:14px;font-size:13px;line-height:1.45;colo
 .pjp .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
 .pjp .kpi.clk{cursor:pointer;transition:border-color .15s,box-shadow .15s}.pjp .kpi.clk:hover{border-color:#93c5fd;box-shadow:0 4px 14px rgba(23,105,232,.12)}
 .pjp .kpi.on{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue-soft)}
-.pjp .kpi .more{font-size:11px;font-weight:800;color:var(--blue);margin-top:6px;display:block}
 .pjp .kpi-v small{font-size:17px;font-weight:800;letter-spacing:-.01em}
 .pjp #kpiDetail{display:none}.pjp #kpiDetail.open{display:block}
 .pjp .kpi{background:#fff;border:1px solid var(--bd);border-radius:var(--r);box-shadow:var(--sh);padding:12px 14px;min-width:0}
@@ -60,7 +59,11 @@ display:flex;flex-direction:column;gap:14px;font-size:13px;line-height:1.45;colo
 .pjp .ecbar .track,.pjp .lagrow .track{flex:1;min-width:80px;height:8px;background:var(--gy);border-radius:99px;position:relative;overflow:hidden;display:block}
 .pjp .ecbar .track i,.pjp .lagrow .track i{display:block;height:100%;border-radius:99px}
 .pjp .ecbar .track em{position:absolute;left:50%;top:0;bottom:0;width:2px;background:#f59e0b}
-.pjp .lagsum{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px}
+.pjp .lagsum{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;padding:14px}
+.pjp .lagbox.clk{cursor:pointer;transition:border-color .15s}.pjp .lagbox.clk:hover,.pjp .lagbox.on{border-color:var(--blue)}.pjp .lagbox.on{box-shadow:0 0 0 2px var(--blue-soft)}
+.pjp .lagrow.clk{cursor:pointer}.pjp .lagrow.clk:hover{background:#f8fafc}
+.pjp .gap{font-weight:800;font-size:12px;white-space:nowrap}
+.pjp #fuBox{border-top:1px solid var(--bd)}
 .pjp .lagbox{border:1px solid var(--bd);border-radius:10px;padding:12px}
 .pjp .lagbox span{display:block;font-weight:700;color:var(--mut);font-size:12px}.pjp .lagbox b{display:block;font-size:26px;font-weight:900;margin-top:2px}.pjp .lagbox small{color:var(--lt)}
 .pjp .lagrow{display:flex;align-items:center;gap:10px;padding:7px 14px}.pjp .lagrow>span:first-child{width:56px;font-weight:700;color:var(--mut)}.pjp .lagrow>b{width:72px;text-align:right}
@@ -203,7 +206,7 @@ display:flex;flex-direction:column;gap:14px;font-size:13px;line-height:1.45;colo
     <div class="panel"><div class="ph"><h2>Ringkasan per Depo</h2></div><div class="pb"><div class="depos" id="depos"></div></div></div>
     <div class="grid2">
       <div class="panel"><div class="ph"><div><h2>Kunjungan Langsung Order</h2><span class="hint">Target: minimal separuh dealer yang dikunjungi langsung order di hari itu. Garis oranye = 50%.</span></div></div><div class="ts" style="max-height:none"><table class="pt ecx" id="tbEC"></table></div></div>
-      <div class="panel"><div class="ph"><div><h2>Kunjungan ke Order</h2><span class="hint">Dari dealer yang order dalam 6 hari setelah di-visit</span></div></div><div id="lagBox"></div></div>
+      <div class="panel"><div class="ph"><div><h2>Waktu Order Setelah Kunjungan</h2><span class="hint" id="lagHint">Dari dealer yang di-visit, kapan order masuk (billing salesman yang sama, s/d H+6)</span></div></div><div id="lagBox"></div></div>
     </div>
 
     <div class="panel"><div class="ph"><div><h2>Kepatuhan per Minggu</h2><span class="hint">Senin–Sabtu. Angka besar = kepatuhan PJP (Visit). Kecil = jumlah Visit (V) dan Call (C).</span></div></div>
@@ -369,7 +372,7 @@ function table(id, cols, rows, def, rowAttr, groups) {
 }
 
 // ---------------- monitoring scope ----------------
-const S = { view: "mon", period: "mtd", sel: null, logChip: "ALL", dChip: "ALL", kOpen: null, adChip: "ALL" };
+const S = { view: "mon", period: "mtd", sel: null, logChip: "ALL", dChip: "ALL", kOpen: null, adChip: "ALL", fuOpen: false };
 function range() {
   const d = $("mDate").value || ASOF;
   if (S.period === "daily") return { a: d, b: d, label: fDay(d) };
@@ -405,9 +408,8 @@ const ICON = {
   bar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 20V12M12 20V5M18 20v-9"/></svg>',
 };
 function kpi(icon, bg, fg, title, val, foot, badge, bar, open) {
-  const more = open ? `<span class="more">${S.kOpen === open ? "Tutup detail ‹" : "Lihat detail ›"}</span>` : "";
   return `<div class="kpi${open ? " clk" + (S.kOpen === open ? " on" : "") : ""}"${open ? ` onclick="PJP.kpiOpen('${open}')"` : ""}><div class="kpi-t"><span class="ico" style="background:${bg};color:${fg}">${ICON[icon]}</span>${title}</div>
-    <div class="kpi-v num">${val}</div><div class="kpi-f"><span>${foot}</span>${badge || ""}</div>${bar != null ? `<div class="pbar"><i style="width:${Math.min(bar.v || 0, 100)}%;background:${bar.c}"></i></div>` : ""}${more}</div>`;
+    <div class="kpi-v num">${val}</div><div class="kpi-f"><span>${foot}</span>${badge || ""}</div>${bar != null ? `<div class="pbar"><i style="width:${Math.min(bar.v || 0, 100)}%;background:${bar.c}"></i></div>` : ""}</div>`;
 }
 
 function renderMon() {
@@ -421,7 +423,7 @@ function renderMon() {
     kpi("pin", "#eaf2ff", "#1769e8", "Visit", fInt(m.visit), `Di luar plan ${m.luar}`) +
     kpi("phone", "#ede9fe", "#7c3aed", "Ad hoc", fInt(ad.rows.length), `Visit ${m.luar} · Call ${m.call} · langsung order ${ad.ec}${ad.rows.length ? " (" + Math.round(ad.ec / ad.rows.length * 100) + "%)" : ""}`,
       ad.nonPjp ? `<span class="badge a">${ad.nonPjp} dealer non-PJP</span>` : "", null, "adhoc") +
-    kpi("target", "#fee2e2", "#b91c1c", "Effective Call", `<span style="color:${(m.ecVp ?? 0) >= 50 ? "#15803d" : "#b91c1c"}">${fPct(m.ecVp)}</span> <small>· Achv ${fRpS(m.sales)}</small>`, `${m.ecV} dari ${m.uV.length} dealer · target 50% · minggu sama ${m.ecWeekV} dealer`, ecB, { v: m.ecVp, c: (m.ecVp ?? 0) >= 50 ? "#16a34a" : "#dc2626" }) +
+    kpi("target", "#fee2e2", "#b91c1c", "Effective Call", `<span style="color:${(m.ecVp ?? 0) >= 50 ? "#15803d" : "#b91c1c"}">${fPct(m.ecVp)}</span> <small>· ${fRpS(m.sales)}</small>`, `${m.ecV} dari ${m.uV.length} dealer`, ecB, { v: m.ecVp, c: (m.ecVp ?? 0) >= 50 ? "#16a34a" : "#dc2626" }) +
     kpi("cal", "#ffedd5", "#c2410c", "Plan terlewat", `<span style="color:${m.missed ? "#c2410c" : "inherit"}">${fInt(m.missed)}</span>`, `Hanya call ${m.onlyCall} · cuti/sakit ${m.leave} hari`, "", null, "missed");
 
   const rows = scopeSales().map(s => ({ id: s.id, name: s.name, depo: depoSel() === "ALL" ? s.depos.join(", ") : depoSel(), ...metrics([s.id], r) }));
@@ -454,26 +456,32 @@ function renderMon() {
   }).join("") || `<div class="empty">Belum ada data.</div>`;
 
   // Kunjungan Langsung Order (per dealer per hari, billing salesman yang sama di hari kunjungan)
-  const ecRow = (label, sub, u, color) => { const n = u.length, ec = u.filter(x => x.ecSame).length, p = pct(ec, n);
+  const ecRow = (label, sub, u, color) => { const n = u.length, ec = u.filter(x => x.ecSame).length, p = pct(ec, n), amt = u.reduce((t, x) => t + (x.ecSame ? x.amt : 0), 0);
     const col = p == null ? "#94a3b8" : p >= 50 ? "#15803d" : "#b91c1c";
-    const tag = !n ? '<span class="badge n">Belum ada</span>' : n < 5 ? '<span class="badge n">Data masih sedikit</span>' : p >= 50 ? '<span class="badge g">Capai target</span>' : '<span class="badge r">Di bawah target</span>';
+    const g = p == null ? null : Math.round(p) - 50;
+    const gap = !n ? '<span class="zero">–</span>' : n < 5 ? '<span class="badge n">Data sedikit</span>'
+      : `<span class="gap" style="color:${g >= 0 ? "#15803d" : "#b91c1c"}">${g >= 0 ? "+" : "−"}${Math.abs(g)} poin</span>`;
     return `<tr><td><b>${label}</b>${sub ? `<span class="hint">${sub}</span>` : ""}</td><td class="right num"><b>${n}</b></td><td class="right num"><b>${ec}</b></td>
-      <td><div class="ecbar"><b class="num" style="color:${col}">${p == null ? "–" : Math.round(p) + "%"}</b><span class="track"><i style="width:${Math.min(p || 0, 100)}%;background:${color || (p >= 50 ? "#16a34a" : "#dc2626")}"></i><em></em></span>${tag}</div></td></tr>`; };
+      <td><div class="ecbar"><b class="num" style="color:${col}">${p == null ? "–" : Math.round(p) + "%"}</b><span class="track"><i style="width:${Math.min(p || 0, 100)}%;background:${color || (p >= 50 ? "#16a34a" : "#dc2626")}"></i><em></em></span></div></td>
+      <td class="right">${gap}</td><td class="right num">${amt ? fRpS(amt) : '<span class="zero">Rp 0</span>'}</td></tr>`; };
   const byType = t => m.uV.filter(u => u.type === t);
-  $("tbEC").innerHTML = `<thead><tr><th>Jenis kunjungan</th><th class="right">Dealer dikunjungi</th><th class="right">Langsung order</th><th style="width:44%">Hasil</th></tr></thead><tbody>
-    ${ecRow("Visit sesuai plan", "", byType("Sesuai plan"))}${ecRow("Visit di luar plan", "", byType("Di luar plan"))}
-    ${ecRow("Call", "di luar PJP", m.uC, "#7c3aed")}</tbody><tfoot>${ecRow("Total visit", "", m.uV)}</tfoot>`;
+  $("tbEC").innerHTML = `<thead><tr><th>Jenis kunjungan</th><th class="right">Dikunjungi</th><th class="right">Langsung order</th><th style="width:30%">Conversion</th><th class="right">Gap ke 50%</th><th class="right">Achv</th></tr></thead><tbody>
+    ${ecRow("Visit sesuai plan", "", byType("Sesuai plan"))}${ecRow("Ad hoc · Visit", "di luar plan", byType("Di luar plan"))}
+    ${ecRow("Ad hoc · Call", "di luar PJP", m.uC, "#7c3aed")}</tbody><tfoot>${ecRow("Total visit", "tanpa call", m.uV)}</tfoot>`;
 
-  // Kunjungan ke Order: jarak hari dari visit ke order (H+0 s/d H+6)
-  const lagU = m.uV.filter(u => u.lag != null), tot = lagU.length;
-  const cnt = (a, b) => lagU.filter(u => u.lag >= a && u.lag <= b).length;
+  // Waktu order setelah kunjungan: persen dari SEMUA dealer yang di-visit (sama dengan kartu Effective Call)
+  const tot = m.uV.length, cnt = (a, b) => m.uV.filter(u => u.lag != null && u.lag >= a && u.lag <= b).length;
   const groups = [["H+0", 0, 0], ["H+1", 1, 1], ["H+2", 2, 2], ["H+3", 3, 3], ["H+4–6", 4, 6]];
-  const mx = Math.max(...groups.map(g => cnt(g[1], g[2])), 1), h0 = cnt(0, 0), hl = cnt(1, 6);
-  $("lagBox").innerHTML = !tot ? `<div class="empty">Belum ada dealer yang order setelah di-visit pada periode ini.</div>` : `
-    <div class="lagsum"><div class="lagbox"><span>H+0 · order di hari kunjungan</span><b style="color:#15803d">${Math.round(h0 / tot * 100)}%</b><small>${h0} dealer</small></div>
-      <div class="lagbox"><span>H+1 s/d H+6</span><b style="color:#1769e8">${Math.round(hl / tot * 100)}%</b><small>${hl} dealer</small></div></div>
-    ${groups.map(([l, a, b]) => { const c = cnt(a, b); return `<div class="lagrow"><span>${l}</span><span class="track"><i style="width:${c / mx * 100}%;background:${a ? "#60a5fa" : "#16a34a"}"></i></span><b>${c} dealer</b></div>`; }).join("")}
-    <div class="lagnote">Dealer yang order di H+1 sampai H+3 layak di-follow up lewat telepon setelah kunjungan.</div>`;
+  const h0 = cnt(0, 0), hl = cnt(1, 6), none = m.uV.filter(u => u.lag == null).length, pc = v => tot ? Math.round(v / tot * 100) + "%" : "–";
+  $("lagHint").textContent = `Dari ${tot} dealer yang di-visit · kapan order masuk (billing salesman yang sama, s/d H+6)`;
+  $("lagBox").innerHTML = !tot ? `<div class="empty">Belum ada visit pada periode ini.</div>` : `
+    <div class="lagsum"><div class="lagbox"><span>H+0 · order di hari kunjungan</span><b style="color:#15803d">${pc(h0)}</b><small>${h0} dealer</small></div>
+      <div class="lagbox"><span>H+1 s/d H+6</span><b style="color:#1769e8">${pc(hl)}</b><small>${hl} dealer</small></div>
+      <div class="lagbox clk ${S.fuOpen ? "on" : ""}" onclick="PJP.fuToggle()"><span>Belum order</span><b style="color:#b91c1c">${pc(none)}</b><small>${none} dealer · klik untuk follow-up</small></div></div>
+    ${groups.map(([l, a, b]) => { const c = cnt(a, b); return `<div class="lagrow"><span>${l}</span><span class="track"><i style="width:${c / tot * 100}%;background:${a ? "#60a5fa" : "#16a34a"}"></i></span><b>${c} dealer</b></div>`; }).join("")}
+    <div class="lagrow clk" onclick="PJP.fuToggle()"><span>Belum</span><span class="track"><i style="width:${none / tot * 100}%;background:#f87171"></i></span><b>${none} dealer</b></div>
+    <div id="fuBox"></div>`;
+  renderFollowUp(m);
 
   renderWeek(); renderDealer(); renderLog(); renderKpiDetail(r); renderQual(r);
 }
@@ -545,6 +553,29 @@ function renderLog() {
     { k: "bill", h: "Billing hari sama", cls: "center", v: x => x.u?.ecSame ? 1 : 0, f: x => x.u?.ecSame ? '<span class="badge g">✓ Order</span>' : `<span class="zero">–</span>` },
     { k: "amt", h: "Sales", cls: "right num", v: x => x.u?.ecSame ? x.u.amt : 0, f: x => x.u?.ecSame ? `<b>${fRp(x.u.amt)}</b>` : `<span class="zero">Rp 0</span>` },
   ], rows, { k: "t", dir: "asc" });
+}
+
+// ---- Follow-up: dealer yang di-visit tapi belum order (s/d H+6) ----
+function fuToggle() { S.fuOpen = !S.fuOpen; render(); }
+function renderFollowUp(m) {
+  const box = $("fuBox"); if (!box) return;
+  if (!S.fuOpen) { box.innerHTML = ""; return; }
+  const ref = DATA.billingAsOf && DATA.billingAsOf < ASOF ? DATA.billingAsOf : ASOF;
+  const last = new Map(); // per salesman|dealer: kunjungan terakhir pada periode
+  m.uV.forEach(u => { const k = u.s + "|" + u.bp, o = last.get(k); if (!o || (u.d + u.t) > (o.d + o.t)) last.set(k, u); });
+  const rows = [...last.values()].filter(u => u.lag == null).map(u => { const i = dealerInfo(u.s, u.bp), hd = Math.round((parse(ref) - parse(u.d)) / 864e5);
+    return { ...u, sales: u.s, bo: i.bo, qvo: i.qvo, hd, run: hd < 6 }; });
+  box.innerHTML = `<div class="ph"><div><h2>Follow-up: Belum Order</h2><span class="hint">Per dealer, dari kunjungan terakhir di periode ini. "Masih jalan" = belum lewat H+6 (billing s/d ${fDateS(ref)}). Belum BO di atas.</span></div>
+    <button class="btn sm" onclick="PJP.fuToggle()">Tutup</button></div>
+    ${rows.length ? `<div class="ts" style="max-height:360px"><table class="pt" id="tbFU"></table></div>` : `<div class="empty">Semua dealer yang di-visit sudah order.</div>`}`;
+  if (rows.length) table("tbFU", [
+    { k: "dealer", h: "Dealer", f: x => `<b>${esc(x.dealer)}</b>` }, { k: "sales", h: "Salesman" }, { k: "depo", h: "Depo", f: x => depoBadge(x.depo) },
+    { k: "d", h: "Visit terakhir", v: x => x.d + x.t, f: x => `${fDateS(x.d)} <span class="zero">${x.t || ""}</span>` },
+    { k: "hd", h: "Sekarang", cls: "center", f: x => x.run ? `<span class="badge n">H+${x.hd} · masih jalan</span>` : `<span class="badge r">H+${x.hd}</span>` },
+    { k: "h", h: "Hasil visit", f: x => esc(x.h || "–") },
+    { k: "st", h: "BO / QVO", cls: "center", v: x => (x.bo ? 1 : 0) * 1e9 - +x.d.replace(/-/g, ""),
+      f: x => (x.bo ? '<span class="badge g">BO ✓</span>' : '<span class="badge r">Belum BO</span>') + " " + (x.qvo ? '<span class="badge b">QVO ✓</span>' : "") },
+  ], rows, { k: "st", dir: "asc" });
 }
 
 // ---- Detail kartu KPI: Ad hoc & Plan terlewat ----
@@ -792,7 +823,7 @@ $("tDate").onchange = () => goDate($("tDate").value);
 document.querySelectorAll("#tQuick button").forEach(b => b.onclick = () => goDate(b.dataset.q === "0" ? TODAY : nextWorkday(TODAY)));
 S.view = ["today", "mon", "leave"].includes(INIT_TAB) ? INIT_TAB : (IS_ADMIN ? "mon" : "today");
 render();
-return { selSales, copyWA, qualWA, qualJPG, kpiOpen, adChip, editLeave, delLeave, resetLeave, view: () => S.view };
+return { selSales, copyWA, qualWA, qualJPG, kpiOpen, adChip, fuToggle, editLeave, delLeave, resetLeave, view: () => S.view };
 })();
 {% endraw %}</script>
 {% endblock %}
