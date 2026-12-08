@@ -5050,6 +5050,48 @@ def manage_program():
         flash('Peserta dinonaktifkan; laporan sebelum Valid Until tetap tersedia.', 'success')
         return return_to_program()
 
+    if action == 'correct_category':
+        # Koreksi salah input: kategori periode yang sudah ada ditimpa (tanpa membuat periode baru).
+        if not group:
+            flash('Peserta Program Loyalty tidak ditemukan.', 'danger')
+            return return_to_program()
+        if category not in LOYALTY_TARGETS:
+            flash('Program/Category Loyalty tidak valid.', 'danger')
+            return return_to_program()
+        period_id = request.form.get('period_id', type=int)
+        periods = ProgramGroupPeriod.query.filter_by(group_id=group.id).order_by(
+            ProgramGroupPeriod.valid_from).all()
+        period = next((p for p in periods if p.id == period_id), None)
+        if not period:
+            flash('Periode yang akan dikoreksi tidak ditemukan.', 'danger')
+            return return_to_program()
+        if period.category == category:
+            flash('Kategori periode tersebut sudah ' + category + '.', 'danger')
+            return return_to_program()
+        old_category = period.category
+        period.category = category
+        if period is periods[-1]:
+            group.category = category
+        db.session.commit()
+        flash(f'Kategori {group.display_name} periode mulai {period.valid_from:%d/%m/%Y} dikoreksi: '
+              f'{old_category} → {category}.', 'success')
+        return return_to_program()
+
+    if action == 'delete':
+        # Koreksi salah input: hapus peserta yang tidak seharusnya ditambahkan (beserta periode & anggota BP).
+        if not group:
+            flash('Peserta Program Loyalty tidak ditemukan.', 'danger')
+            return return_to_program()
+        if group.seed_key:
+            flash('Peserta bawaan sistem tidak bisa dihapus; gunakan Ganti kategori periode atau Nonaktifkan.', 'danger')
+            return return_to_program()
+        name = group.display_name
+        ProgramGroupPeriod.query.filter_by(group_id=group.id).delete(synchronize_session=False)
+        db.session.delete(group)
+        db.session.commit()
+        flash(f'Peserta {name} dihapus dari Program Loyalty. Tambahkan ulang bila perlu dengan kategori yang benar.', 'success')
+        return return_to_program()
+
     if action not in ('create', 'update') or (action == 'update' and not group):
         flash('Aksi Program Loyalty tidak valid.', 'danger')
         return return_to_program()

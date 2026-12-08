@@ -137,6 +137,50 @@ td{padding:11px 10px;border-bottom:1px solid #edf2f7;font-size:13px;vertical-ali
   .rank-table th:nth-child(2),.rank-table td:nth-child(2){position:sticky;left:0;z-index:2;background:#fff;min-width:170px;max-width:170px;white-space:normal;box-shadow:3px 0 7px rgba(15,23,42,.12)}
   .rank-table thead th:nth-child(2){z-index:3;background:#edf3fa}.rank-table tfoot td:nth-child(2){background:#eaf1f8}
 }
+
+/* ===== REDESIGN DES 2026 — tema disamakan dengan dashboard depan ===== */
+body{background:#fff}
+.program-hero h1{color:#0A0A0A;font-weight:700}
+.card,.ppg-card,.reward-note,.rank-summary div,.filters{background:#F4F4F5;border:0;border-radius:22px;box-shadow:none}
+@media(min-width:769px){.ppg-card,.reward-note{box-shadow:0 0 0 10px #fff,0 0 0 11px #E7E7E7}.reward-note{margin-top:34px}.ppg-toolbar{margin-bottom:24px}}
+.ppg-card{padding:8px}
+.tab,.program-depo-tab,.ppg-filter summary,.ppg-admin summary,.ppg-reset{border:1px solid #E4E4E7;border-radius:999px;background:#fff;color:#3F3F46;font-weight:700}
+.tab.active,.program-depo-tab.active{background:#0A0A0A;border-color:#0A0A0A;color:#fff}
+.program-depo-tab:hover,.tab:hover{border-color:#A1A1AA;color:#0A0A0A}.program-depo-tab.active:hover,.tab.active:hover{color:#fff}
+.btn{background:#0A0A0A;border-radius:999px}.btn.program-danger,.ppg-deactivate .btn{background:#B91C1C}
+.program-ppn-toggle{background:#fff;border-color:#E4E4E7}.program-ppn-toggle button{color:#3F3F46}.program-ppn-toggle button[aria-pressed="true"]{background:#0A0A0A}
+.ppg-table th,.rank-table th,th{background:transparent;color:#71717A;font-weight:600;text-transform:none;letter-spacing:0;font-size:12px;border-bottom:1px solid #E4E4E7}
+.ppg-table td,td{border-bottom-color:#E4E4E7}
+.ppg-table .ppg-depo-row td{background:#fff;color:#0A0A0A;border-radius:10px}
+.ppg-dealer-name{color:#0A0A0A}.ppg-bp{color:#71717A}
+.category{background:#fff;color:#18181B;border:1px solid #E4E4E7;border-radius:8px;font-weight:700;letter-spacing:.02em}
+.ppg-badge{background:#DBEAFE;color:#1D4ED8;border-radius:8px}.ppg-badge.combo{background:#F3E8FF;color:#7E22CE}.ppg-badge.paa{background:#D9F99D;color:#3F6212}
+.ppg-table td.ppg-month-cell{box-shadow:inset 0 0 0 3px #F4F4F5;border-radius:12px}
+.ppg-table td.ppg-month-cell.green{background:#D9F99D}.ppg-table td.ppg-month-cell.red{background:#FEE2E2}.ppg-table td.ppg-month-cell.future{background:#fff}
+.ppg-month-cell.green .ppg-month-top span,.ppg-month-cell.green strong{color:#3F6212}
+.ppg-month-cell.red .ppg-month-top span,.ppg-month-cell.red strong{color:#B91C1C}
+.loyalty-gap.positive{color:#047857}.loyalty-gap.negative{color:#B91C1C}.loyalty-gap.zero{color:#71717A}
+.ppg-not-active{color:#A1A1AA}
+.reward-note h3{color:#0A0A0A}.reward-note th{background:transparent}.reward-note table{background:#fff;border-radius:14px}
+.rank-summary div{border-radius:16px}.rank-summary strong{color:#0A0A0A}.rank-no{background:#fff;color:#0A0A0A;border:1px solid #E4E4E7}.rank-no.top{background:#0A0A0A;color:#fff;border-color:#0A0A0A}
+.rank-table tfoot td{background:#fff;border-top:1px solid #D4D4D8}.rank-table td.total-col{color:#0A0A0A}
+.ppg-filter-panel,.ppg-admin-panel{border-radius:16px;border-color:#E4E4E7}
+.ppg-admin-item summary{color:#0A0A0A;border:0;background:transparent;border-radius:0;padding:4px 0;white-space:normal}
+.program-dialog{border-radius:18px;border-color:#E4E4E7}.program-detail-metrics div{background:#F4F4F5;border-radius:12px}
+.loyalty-fix{margin-top:10px;padding:12px;border:1px dashed #FCA5A5;border-radius:12px;background:#FFFBFB}
+.loyalty-fix-title{font-size:12px;font-weight:800;color:#B91C1C}
+.loyalty-fix-delete{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px}
+@media(max-width:1024px){.loyalty-quarter-table th:first-child,.loyalty-quarter-table td:first-child{background:#F4F4F5}.loyalty-quarter-table th:first-child{background:#F4F4F5}}
+@media(max-width:768px){
+  .loyalty-mobile-card{background:#F4F4F5;border:0;border-radius:18px;box-shadow:none}
+  .loyalty-mobile-selector{background:#fff;border-color:#E4E4E7;border-radius:999px}
+  .loyalty-mobile-selector button{border-radius:999px}.loyalty-mobile-selector button[aria-pressed="true"]{background:#0A0A0A}
+  .loyalty-mobile-gaps{border-top-color:#E4E4E7}
+  .loyalty-mobile .ppg-month-cell.green strong[data-program-pct]{color:#3F6212}
+  .loyalty-mobile .ppg-month-cell.green .ppg-progress span{background:#84CC16}.loyalty-mobile .ppg-month-cell.red .ppg-progress span{background:#EF4444}
+  .loyalty-mobile .ppg-progress{background:#fff}
+  .rank-table th:nth-child(2),.rank-table td:nth-child(2){background:#F4F4F5}.rank-table thead th:nth-child(2){background:#F4F4F5}.rank-table tfoot td:nth-child(2){background:#fff}
+}
 </style>
 {% endblock %}
 
@@ -272,6 +316,20 @@ td{padding:11px 10px;border-bottom:1px solid #edf2f7;font-size:13px;vertical-ali
         </form>
         <div class="loyalty-member-note">Riwayat: {% for period in admin_group_periods.get(group.id, []) %}{{ period.category }} ({{ period.valid_from.isoformat() }}–{{ period.valid_until.isoformat() if period.valid_until else 'seterusnya' }}){% if not period.active %} · Nonaktif{% endif %}{% if not loop.last %}; {% endif %}{% endfor %}</div>
         {% if group.active %}<form method="post" action="{{ url_for('manage_program') }}" class="ppg-deactivate" onsubmit="return confirm('Nonaktifkan peserta setelah tanggal ini? Riwayat tetap tersedia.')"><input type="hidden" name="action" value="deactivate"><input type="hidden" name="group_id" value="{{ group.id }}"><input type="hidden" name="month" value="{{ month }}"><input type="hidden" name="loyalty_year" value="{{ loyalty_year }}"><input type="hidden" name="loyalty_quarter" value="{{ loyalty_quarter }}"><input type="hidden" name="depo_filter" value="{{ depo_filter }}"><input type="hidden" name="salesman_filter" value="{{ salesman_filter }}"><label>Valid Until <input name="valid_until" type="date" value="{{ loyalty_default_end_date }}" required></label><button class="btn" type="submit">Nonaktifkan</button></form>{% endif %}
+        <div class="loyalty-fix">
+          <div class="loyalty-fix-title">Koreksi salah input</div>
+          <p class="loyalty-member-note">Untuk memperbaiki kesalahan input. Kategori periode yang dipilih ditimpa langsung, laporan bulan itu ikut berubah.</p>
+          <form method="post" action="{{ url_for('manage_program') }}" class="ppg-admin-form loyalty-fix-form" onsubmit="return confirm('Timpa kategori periode ini? Laporan pada periode tersebut ikut berubah.')">
+            <input type="hidden" name="action" value="correct_category"><input type="hidden" name="group_id" value="{{ group.id }}"><input type="hidden" name="month" value="{{ month }}"><input type="hidden" name="loyalty_year" value="{{ loyalty_year }}"><input type="hidden" name="loyalty_quarter" value="{{ loyalty_quarter }}"><input type="hidden" name="depo_filter" value="{{ depo_filter }}"><input type="hidden" name="salesman_filter" value="{{ salesman_filter }}">
+            <label>Periode<select name="period_id">{% for period in admin_group_periods.get(group.id, []) %}<option value="{{ period.id }}">{{ period.category }} · {{ 'awal' if period.valid_from.year <= 1900 else period.valid_from.strftime('%d/%m/%Y') }} – {{ period.valid_until.strftime('%d/%m/%Y') if period.valid_until else 'seterusnya' }}{% if not period.active %} · Nonaktif{% endif %}</option>{% endfor %}</select></label>
+            <label>Kategori yang benar<select name="category">{% for category in loyalty_categories %}<option value="{{ category }}">{{ category }}</option>{% endfor %}</select></label>
+            <button class="btn" type="submit">Ganti kategori</button>
+          </form>
+          {% if not group.seed_key %}<form method="post" action="{{ url_for('manage_program') }}" class="loyalty-fix-delete" onsubmit="return confirm('Hapus {{ group.display_name|e }} beserta semua periode dan anggota BP-nya? Tindakan ini tidak bisa dibatalkan.')">
+            <input type="hidden" name="action" value="delete"><input type="hidden" name="group_id" value="{{ group.id }}"><input type="hidden" name="month" value="{{ month }}"><input type="hidden" name="loyalty_year" value="{{ loyalty_year }}"><input type="hidden" name="loyalty_quarter" value="{{ loyalty_quarter }}"><input type="hidden" name="depo_filter" value="{{ depo_filter }}"><input type="hidden" name="salesman_filter" value="{{ salesman_filter }}">
+            <button class="btn program-danger" type="submit">Hapus peserta</button><span class="loyalty-member-note">Untuk dealer yang tidak seharusnya ditambahkan.</span>
+          </form>{% endif %}
+        </div>
       </details>{% endfor %}
     </div></details>
     {% endif %}
