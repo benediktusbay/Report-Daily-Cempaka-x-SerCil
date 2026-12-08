@@ -292,6 +292,29 @@
       .navlinks { padding: 6px; border-radius: 13px; }
       .navlinks a, .nav-group-btn { padding: 8px 11px; font-size: 12px; white-space: nowrap; }
     }
+      /* ===== Tema Dashboard (Des 2026) ===== */
+    :root { --bg:#fff; --border:#E7E7E7; --muted:#71717A; }
+    body { background:#fff; color:#0A0A0A; }
+    .brand { color:#0A0A0A; }
+    .brand-title { font-weight:700; letter-spacing:-.02em; }
+    .navigation-bar { background:#F4F4F5; border:0; border-radius:999px; box-shadow:none; padding:6px; }
+    .navlinks a, .nav-group-btn { color:#52525B; border-radius:999px; font-weight:700; }
+    .navlinks a:hover, .nav-group-btn:hover, .nav-group.open .nav-group-btn { background:#fff; color:#0A0A0A; }
+    .navlinks a.active, .nav-group-btn.active, .nav-group.open .nav-group-btn.active { background:#0A0A0A; color:#fff; box-shadow:none; }
+    .nav-menu { border:1px solid #E4E4E7; border-radius:16px; box-shadow:0 12px 30px rgba(10,10,10,.12); }
+    .navlinks .nav-menu a { border-radius:10px; }
+    .navlinks .nav-menu a:hover { background:#F4F4F5; color:#0A0A0A; }
+    .navlinks .nav-menu a.active { background:#0A0A0A; color:#fff; }
+    .header-tool { border-color:#E4E4E7; border-radius:999px; color:#0A0A0A; font-weight:700; }
+    button.header-tool:hover { border-color:#0A0A0A; background:#fff; }
+    .logout { border:1px solid #E4E4E7; border-radius:999px; color:#0A0A0A; background:#fff; }
+    .logout:hover { background:#0A0A0A; border-color:#0A0A0A; color:#fff; }
+    .user-info { color:#71717A; } .user-info strong { color:#0A0A0A; }
+    .flash { border:0; border-radius:14px; box-shadow:none; background:#F4F4F5; color:#0A0A0A; font-weight:600; font-size:14px; }
+    .flash.success { background:#ECFCCB; color:#3F6212; }
+    .flash.warning { background:#FEF3C7; color:#92400E; }
+    .flash.danger, .flash.error { background:#FEE2E2; color:#B91C1C; }
+    @media (max-width: 900px) { .navigation-bar { border-radius:22px; } .navlinks { border-radius:999px; } }
   </style>
 
   {% block head %}{% endblock %}

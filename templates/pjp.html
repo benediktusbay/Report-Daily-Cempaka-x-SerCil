@@ -140,6 +140,41 @@ display:flex;flex-direction:column;gap:14px;font-size:13px;line-height:1.45;colo
 @media(max-width:620px){.pjp .kpis{grid-template-columns:repeat(2,1fr);gap:8px}.pjp-head h1{font-size:18px}.pjp .kpi-v{font-size:21px}.pjp .kpi-v small{font-size:13px;display:block}
   .pjp .depos{grid-template-columns:1fr!important}.pjp .depo{border-right:0;border-bottom:1px solid var(--bd);padding:8px 0}.pjp .sep{display:none}}
 @media(max-width:420px){.pjp .cards{grid-template-columns:1fr}}
+/* ===== Tema Dashboard (Des 2026) — warna badge status tetap ===== */
+.pjp{--navy:#0A0A0A;--s2:#FAFAFA;--bd:#E4E4E7;--bd2:#E4E4E7;--tx:#0A0A0A;--mut:#52525B;--lt:#71717A;--gy:#F4F4F5;--r:22px;--sh:none}
+.pjp-head h1{font-weight:700}
+.pjp .asof{border-radius:999px}
+.pjp .btn{border-radius:999px;border-color:#E4E4E7;color:#0A0A0A}
+.pjp .btn.pri,.pjp .btn.blue{background:#0A0A0A;border-color:#0A0A0A;color:#fff}
+.pjp .btn.pri:hover,.pjp .btn.blue:hover{background:#27272A}
+.pjp .btn.danger{color:#B91C1C}
+.pjp .mtabs{border-bottom:0;gap:4px;background:#F4F4F5;border-radius:999px;padding:5px;width:max-content;max-width:100%}
+.pjp .mtab{border:0;border-radius:999px;margin:0;padding:8px 16px;color:#52525B}
+.pjp .mtab.active{background:#0A0A0A;color:#fff}
+.pjp .filter,.pjp .kpi,.pjp .panel{background:#F4F4F5;border:0;box-shadow:none}
+.pjp .kpi.clk:hover{border:0;box-shadow:0 0 0 1px #A1A1AA}
+.pjp .kpi.on{box-shadow:0 0 0 2px #0A0A0A}
+.pjp .ph{border-bottom:0}
+.pjp .panel .ts{background:#fff;margin:0 8px 8px;border-radius:16px}
+.pjp table.pt tr.grp th{background:#F4F4F5;color:#0A0A0A;border-left-color:#fff}
+.pjp table.pt th.sorted::after{color:#0A0A0A}
+.pjp table.pt td{border-bottom-color:#F4F4F5}
+.pjp tr.sel td{background:#F7FEE7}
+.pjp .gl{border-left-color:#F4F4F5}
+.pjp .detail{background:#fff;border-top:0;margin:0 8px 8px;border-radius:16px}
+.pjp .seg{background:#fff;border-color:#E4E4E7;border-radius:999px}
+.pjp .seg button{border-radius:999px}
+.pjp .seg button.active{background:#0A0A0A;color:#fff}
+.pjp .chip{border-color:#E4E4E7}
+.pjp .chip.active{background:#0A0A0A;border-color:#0A0A0A;color:#fff}
+.pjp select,.pjp input[type=date],.pjp input[type=text],.pjp input[type=month]{border-color:#E4E4E7;border-radius:999px;padding:7px 12px}
+.pjp .lform select,.pjp .lform input{border-radius:12px}
+.pjp .dcard{background:#fff;box-shadow:none;border-top:0;border-right:0;border-bottom:0;border-radius:18px}
+.pjp .lagbox{background:#fff;border:0;border-radius:16px}
+.pjp .lagbox.clk:hover,.pjp .lagbox.on{box-shadow:0 0 0 2px #0A0A0A}
+.pjp .lagrow.clk:hover{background:#fff}
+.pjp .leave-banner{border-radius:16px}
+.pjp-toast{background:#0A0A0A;border-radius:999px}
 </style>
 {% endblock %}
 
