@@ -1136,6 +1136,126 @@ td{padding:10px;border-bottom:1px solid #eef2f7;vertical-align:middle;font-size:
 .sa-modal-kpi[hidden]{display:none}
 .sa-modal-kpi div{flex:1 1 160px;padding:10px 12px;border:1px solid #e0e8f4;border-radius:10px;font-size:12px;color:#61738e}
 .sa-modal-kpi strong{display:block;font-size:16px;color:#0b2545;margin-top:4px}
+/* ===== REDESIGN DES 2026 — gaya kartu baru (panel abu, sudut bulat), layout sejajar, istilah Time Gone ===== */
+body{background:#fff}
+.card{background:#F4F4F5;border:0;border-radius:22px;box-shadow:none}
+@media(min-width:769px){
+  .card{box-shadow:0 0 0 10px #fff,0 0 0 11px #E7E7E7}
+  .achievement-layout{margin-bottom:34px}
+  .section{margin-top:34px}
+  .heat-pair{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:34px!important}
+  .dealer-actions{gap:34px!important;margin:34px 0!important}
+}
+.heat-pair>.section>.heat-card,.dealer-action-card{height:100%;box-sizing:border-box}
+th,.hybrid-sales-table th,.group-head,.sub-head{background:transparent}
+td{border-bottom-color:#E4E4E7}
+.grand-total td{background:#fff;border-top:1px solid #D4D4D8}
+.timegone-box{background:#fff;border:1px solid #E4E4E7;color:#3F3F46;border-radius:999px}
+.sales-achievement-note{background:#fff;border-color:#E4E4E7}
+.heat-good{background:#D9F99D;color:#3F6212}
+.heat-mid{background:#FEF3C7;color:#B45309}
+.heat-bad{background:#FEE2E2;color:#B91C1C}
+.heat-neutral{background:#fff;color:#A1A1AA}
+.dealer-action-head,.qvo-compact-row.qvo-potential-head{background:#fff}
+.dealer-action-row,.qvo-compact-row{border-bottom-color:#E4E4E7}
+.dealer-count-badge.no-purchase{background:#FEE2E2}.dealer-count-badge.qvo-potential{background:#EFF6FF}
+.dealer-show-all,.qvo-analysis-link,.dealer-load-more{border-radius:999px}
+.dealer-salesman-tab.active{background:#0A0A0A;border-color:#0A0A0A}
+.sku-link{background:#fff;border-color:#E4E4E7}
+
+/* Baris atas: Achievement (60) + Per kategori (40), sama tinggi */
+.rd-row{display:grid;gap:34px;align-items:stretch}
+.rd-row-top{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+.rd-card{padding:20px 22px;display:flex;flex-direction:column;min-width:0;box-sizing:border-box}
+.rd-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.rd-head-tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.rd-title{font-size:15px;font-weight:700;color:#3F3F46}
+.rd-pill{border:1px solid #E4E4E7;background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:12px;font-weight:600;color:#3F3F46;cursor:pointer;white-space:nowrap}
+.rd-pill:hover{border-color:#A1A1AA}.rd-pill-static{cursor:default}.rd-pill-static:hover{border-color:#E4E4E7}
+.rd-tg-mark{display:inline-block;width:2px;height:12px;background:#3F3F46;vertical-align:-2px;margin-right:2px}
+.rd-chip{display:inline-flex;align-items:center;padding:4px 9px;border-radius:8px;font-size:12px;font-weight:700;white-space:nowrap}
+.rd-chip.ok{background:#D9F99D;color:#3F6212}.rd-chip.bad{background:#FEE2E2;color:#B91C1C}
+.rd-ok{color:#047857!important}.rd-bad{color:#B91C1C!important}.rd-muted{color:#71717A;font-weight:500}
+.rd-ach-main{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}
+.rd-big{border:0;background:transparent;padding:0;font:inherit;font-size:clamp(30px,3.2vw,42px);font-weight:600;letter-spacing:-.02em;color:#0A0A0A;cursor:pointer;line-height:1.1}
+.rd-sub{font-size:13px;color:#71717A;margin-top:2px}.rd-sub b{color:#0A0A0A}
+.rd-ach.is-under .rd-ach-pct{color:#B91C1C}
+.rd-chart{position:relative;margin-top:16px}
+.rd-chart svg{display:block;width:100%;height:170px;overflow:visible}
+.rd-grid{stroke:#E4E4E7;stroke-dasharray:4 5}
+.rd-line-cur{fill:none;stroke:#84CC16;stroke-width:2.5}
+.rd-ach.is-under .rd-line-cur{stroke:#EF4444}
+.rd-line-prev{fill:none;stroke:#A1A1AA;stroke-width:1.6;stroke-dasharray:6 6}
+.rd-days{position:relative;height:18px;margin-top:6px;font-size:11px;color:#71717A}
+.rd-days span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
+.rd-days span:first-child{transform:none}.rd-days span:last-child{transform:translateX(-100%)}
+.rd-note{font-size:11px;color:#A1A1AA;margin-top:6px}
+.rd-tiles{display:grid;gap:8px;margin-top:12px}
+.rd-tiles-3{grid-template-columns:repeat(3,minmax(0,1fr))}.rd-tiles-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.rd-tile{background:#fff;border:0;border-radius:14px;padding:10px 12px;text-align:left;font:inherit;color:#0A0A0A;min-width:0}
+button.rd-tile{cursor:pointer}button.rd-tile:hover{box-shadow:inset 0 0 0 1px #D4D4D8}
+.rd-tile-l{display:block;font-size:11.5px;color:#71717A;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rd-tile strong{display:block;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rd-tile strong small{font-size:12px;font-weight:500;color:#71717A}
+.rd-dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.rd-dot.dev{background:#A3E635}.rd-dot.mac{background:#3B82F6}.rd-dot.acc{background:#A855F7}
+.rd-ach .rd-tiles-4{margin-top:auto;padding-top:8px}
+.rd-catrow{display:block;width:100%;border:0;background:transparent;padding:0;margin-top:14px;font:inherit;text-align:left;cursor:pointer;color:#0A0A0A}
+.rd-bar{position:relative;display:block;height:44px;background:#fff;border-radius:12px;overflow:hidden}
+.rd-bar-lg{height:46px;margin-top:10px}
+.rd-bar-fill{position:absolute;left:0;top:0;bottom:0;border-radius:12px}
+.rd-bar-mark{position:absolute;top:0;bottom:0;width:2px;background:#3F3F46;opacity:.7}
+.rd-bar-text{position:absolute;inset:0;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0 12px;font-size:13px;font-weight:600;white-space:nowrap}
+.rd-catrow:hover .rd-bar{box-shadow:inset 0 0 0 1px #D4D4D8}
+.rd-catmeta{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:#71717A;margin:5px 2px 0}
+.rd-catmeta b{white-space:nowrap}
+.rd-alert{margin-top:14px;background:#FEF2F2;color:#7F1D1D;border-radius:12px;padding:11px 12px;font-size:12.5px}
+.rd-tg{margin-top:auto;padding-top:14px}
+.rd-tg-head{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:600;color:#52525B}
+.rd-tg-head strong{font-size:16px;color:#0A0A0A}
+.rd-tg-track{height:6px;background:#fff;border-radius:99px;overflow:hidden;margin:7px 0}
+.rd-tg-track span{display:block;height:100%;background:#3F3F46;border-radius:inherit}
+.rd-tg-foot{font-size:11px;color:#71717A;text-align:right}
+
+/* Achievement per Depo: lebar penuh, depo berjajar */
+.rd-depo{margin-top:34px}
+.rd-depo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:28px;margin-top:8px}
+.rd-depo-col{display:flex;flex-direction:column;cursor:pointer;border-radius:14px;outline:none}
+.rd-depo-col:focus-visible{box-shadow:0 0 0 2px #3B82F6}
+.rd-depo-col:hover .rd-bar{box-shadow:inset 0 0 0 1px #D4D4D8}
+.rd-depo-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px}
+.rd-depo-head b{font-size:16px}
+.rd-depo-foot{display:flex;align-items:center;gap:4px;font-size:12px;margin-top:10px}
+.rd-depo-foot .rd-link{margin-left:auto;color:#1D4ED8;font-weight:600}
+.rd-depo-total{display:flex;flex-wrap:wrap;gap:8px 26px;align-items:center;margin-top:16px;padding-top:12px;border-top:1px solid #E4E4E7;font-size:13px}
+.rd-depo-total .dpa-mtd{font-size:13px}
+
+/* Sales Achievement: Ach / Target + bar mini dengan garis Time Gone */
+.sa-cell{display:inline-flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;max-width:100%}
+.sa-cell-top{display:inline-flex;align-items:baseline;gap:4px;white-space:nowrap}
+.sa-cell .hybrid-achievement{display:inline}
+.sa-of{color:#A1A1AA;font-size:10.5px;font-weight:600}
+.sa-mini{position:relative;display:block;width:100%;min-width:70px;height:4px;background:#fff;border-radius:99px}
+.sa-mini i{position:absolute;left:0;top:0;bottom:0;border-radius:99px}
+.sa-mini b{position:absolute;top:-2px;width:1.5px;height:8px;background:#52525B}
+.hybrid-sales-table .sa-sub{display:block;text-align:center}
+.hybrid-sales-table tbody td:nth-child(n+2):nth-child(-n+5){text-align:left}
+.sa-pill.ok{background:#D9F99D;color:#3F6212}.sa-pill.low{background:#FEE2E2;color:#B91C1C}
+.hybrid-proj-btn.on-track{background:#D9F99D;color:#3F6212}.hybrid-proj-btn.risk{background:#FEE2E2;color:#B91C1C}
+
+@media(max-width:1100px){.rd-row-top{grid-template-columns:1fr}}
+@media(max-width:768px){
+  .rd-row{gap:14px}.rd-card{padding:16px}
+  .rd-depo{margin-top:14px}
+  .rd-tiles-4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .rd-chart svg{height:130px}
+  .rd-bar-text{font-size:12px;padding:0 10px}
+  .rd-catmeta{flex-direction:column;gap:2px}
+  .rd-depo-grid{grid-template-columns:1fr;gap:22px}
+  .rd-depo-total{gap:6px 16px}
+}
+.rd-sm{display:none}
+@media(max-width:480px){.rd-lg{display:none}.rd-sm{display:inline}.rd-tiles-3 .rd-tile strong{font-size:13px}.rd-tiles-3{gap:6px}.rd-tile{padding:9px 8px}}
 </style>
 {% endblock %}
 
@@ -1287,48 +1407,101 @@ td{padding:10px;border-bottom:1px solid #eef2f7;vertical-align:middle;font-size:
 {% endif %}
 
 {% if latest_in_scope %}<div class="dashboard-freshness">Data s/d {{ latest_in_scope|date_id }}</div>{% endif %}
-{% set category_total = cards.device + cards.macbook + cards.acc %}
-{% set device_share = (cards.device / category_total * 100) if category_total else 0 %}
-{% set macbook_share = (cards.macbook / category_total * 100) if category_total else 0 %}
-{% set device_display = device_share|round(1) %}
-{% set macbook_display = macbook_share|round(1) %}
-{% set acc_display = 100 - device_display - macbook_display if category_total else 0 %}
+{#- ===== REDESIGN DES 2026: kartu Achievement + Per kategori (gantikan 4 kartu KPI, Gap to Target, Sales Projection Summary) ===== -#}
+{% set rd_has_target = target_available and cards.sales_target %}
+{% set rd_under = rd_has_target and cards.sales_pct < timegone_pct %}
+{% set ps = projection_summary %}
+{% set rd_remaining_days = working_days_total - working_days_elapsed %}
+{% macro rd_data(focus, dealer, dev_t, dev_a, mac_t, mac_a, acc_t, acc_a) -%}
+data-focus="{{ focus }}" data-bp="" data-dealer="{{ dealer }}" data-salesman="{{ (salesman_filters|join(', ') if salesman_filters else 'All Salesman')|e }}" data-depo="{{ (depo_filters|join(', ') if depo_filters else 'All Depo')|e }}" data-device-target="{{ dev_t }}" data-device-ach="{{ dev_a }}" data-macbook-target="{{ mac_t }}" data-macbook-ach="{{ mac_a }}" data-acc-target="{{ acc_t }}" data-acc-ach="{{ acc_a }}"
+{%- endmacro %}
+{% macro rd_growth(g, label='vs bln lalu') -%}
+{% if g is not none %}<span class="rd-chip {{ 'ok' if g >= 0 else 'bad' }}">{{ '+' if g >= 0 else '' }}{{ g|percent_id }}% {{ label }}</span>{% endif %}
+{%- endmacro %}
 <div class="achievement-layout">
-<div class="kpi-grid">
-  <div class="card kpi-card blue-card kpi-card-exact" data-focus="" data-bp="" data-dealer="Achievement" data-salesman="{{ salesman_filters|join(', ')|e if salesman_filters else 'All Salesman' }}" data-depo="{{ depo_filters|join(', ')|e if depo_filters else 'All Depo' }}" data-device-target="{{ cards.device_target }}" data-device-ach="{{ cards.device }}" data-macbook-target="{{ cards.macbook_target }}" data-macbook-ach="{{ cards.macbook }}" data-acc-target="{{ cards.acc_target }}" data-acc-ach="{{ cards.acc }}"><div class="kpi-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16l5-5 4 4 7-8"></path><path d="M15 7h5v5"></path></svg></div><div class="kpi-copy"><div class="kpi-label">Achievement</div><div class="kpi-main"><div class="kpi-value">{{ cards.sales|rupiah_short }}</div><div class="kpi-target">Target<strong>{% if target_available %}{{ cards.sales_target|rupiah_short }}{% else %}Not yet{% endif %}</strong></div></div></div><div class="kpi-pct">{% if target_available %}{{ cards.sales_pct|percent_id }}% <small>of target</small>{% else %}— <small>target not yet</small>{% endif %}</div><div class="kpi-progress"><span style="width:{{ cards.sales_pct }}%;background:#1769e8"></span></div><div class="kpi-compare"><strong class="{% if mtd_growth.sales is not none %}{% if mtd_growth.sales >= 0 %}positive{% else %}negative{% endif %}{% endif %}">{% if mtd_growth.sales is none %}—{% elif mtd_growth.sales >= 0 %}↑ +{{ mtd_growth.sales|percent_id }}%{% else %}↓ {{ mtd_growth.sales|percent_id }}%{% endif %}</strong><span>MTD vs Last Month{% if mtd_growth.sales is not none %} ({{ previous_mtd.sales|rupiah_short }}){% endif %}</span></div></div>
-  <div class="card kpi-card green-card kpi-card-exact" data-focus="Device" data-bp="" data-dealer="Device" data-salesman="{{ salesman_filters|join(', ')|e if salesman_filters else 'All Salesman' }}" data-depo="{{ depo_filters|join(', ')|e if depo_filters else 'All Depo' }}" data-device-target="{{ cards.device_target }}" data-device-ach="{{ cards.device }}" data-macbook-target="0" data-macbook-ach="0" data-acc-target="0" data-acc-ach="0"><div class="kpi-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="7" y="2.5" width="10" height="19" rx="2"></rect><path d="M10 18.5h4"></path></svg></div><div class="kpi-copy"><div class="kpi-label" style="color:#16a34a">Device</div><div class="kpi-main"><div class="kpi-value">{{ cards.device|rupiah_short }}</div><div class="kpi-target">Target<strong>{% if target_available %}{{ cards.device_target|rupiah_short }}{% else %}Not yet{% endif %}</strong></div></div></div><div class="kpi-pct">{% if target_available %}{{ cards.device_pct|percent_id }}% <small>of target</small>{% else %}— <small>target not yet</small>{% endif %}</div><div class="kpi-progress"><span style="width:{{ cards.device_pct }}%;background:#16a34a"></span></div><div class="kpi-compare"><strong class="{% if mtd_growth.device is not none %}{% if mtd_growth.device >= 0 %}positive{% else %}negative{% endif %}{% endif %}">{% if mtd_growth.device is none %}—{% elif mtd_growth.device >= 0 %}↑ +{{ mtd_growth.device|percent_id }}%{% else %}↓ {{ mtd_growth.device|percent_id }}%{% endif %}</strong><span>MTD vs Last Month{% if mtd_growth.device is not none %} ({{ previous_mtd.device|rupiah_short }}){% endif %}</span></div></div>
-  <div class="card kpi-card red-card kpi-card-exact" data-focus="Macbook" data-bp="" data-dealer="MacBook" data-salesman="{{ salesman_filters|join(', ')|e if salesman_filters else 'All Salesman' }}" data-depo="{{ depo_filters|join(', ')|e if depo_filters else 'All Depo' }}" data-device-target="{{ cards.device_target }}" data-device-ach="{{ cards.device }}" data-macbook-target="{{ cards.macbook_target }}" data-macbook-ach="{{ cards.macbook }}" data-acc-target="0" data-acc-ach="0"><div class="kpi-icon red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="11" rx="1.5"></rect><path d="M2.5 19h19"></path></svg></div><div class="kpi-copy"><div class="kpi-label" style="color:#dc2626">MacBook</div><div class="kpi-main"><div class="kpi-value">{{ cards.macbook|rupiah_short }}</div><div class="kpi-target">Target<strong>{% if target_available %}{{ cards.macbook_target|rupiah_short }}{% else %}Not yet{% endif %}</strong></div></div></div><div class="kpi-pct">{% if target_available %}{{ cards.macbook_pct|percent_id }}% <small>of target</small>{% else %}— <small>target not yet</small>{% endif %}</div><div class="kpi-progress"><span style="width:{{ cards.macbook_pct }}%;background:#ef3f48"></span></div><div class="kpi-compare"><strong class="{% if mtd_growth.macbook is not none %}{% if mtd_growth.macbook >= 0 %}positive{% else %}negative{% endif %}{% endif %}">{% if mtd_growth.macbook is none %}—{% elif mtd_growth.macbook >= 0 %}↑ +{{ mtd_growth.macbook|percent_id }}%{% else %}↓ {{ mtd_growth.macbook|percent_id }}%{% endif %}</strong><span>MTD vs Last Month{% if mtd_growth.macbook is not none %} ({{ previous_mtd.macbook|rupiah_short }}){% endif %}</span></div></div>
-  <div class="card kpi-card orange-card kpi-card-exact" data-focus="ACC" data-bp="" data-dealer="Accessories" data-salesman="{{ salesman_filters|join(', ')|e if salesman_filters else 'All Salesman' }}" data-depo="{{ depo_filters|join(', ')|e if depo_filters else 'All Depo' }}" data-device-target="{{ cards.device_target }}" data-device-ach="{{ cards.device }}" data-macbook-target="{{ cards.macbook_target }}" data-macbook-ach="{{ cards.macbook }}" data-acc-target="{{ cards.acc_target }}" data-acc-ach="{{ cards.acc }}"><div class="kpi-icon orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 13v-2a8 8 0 0 1 16 0v2"></path><rect x="3" y="12" width="4" height="7" rx="2"></rect><rect x="17" y="12" width="4" height="7" rx="2"></rect></svg></div><div class="kpi-copy"><div class="kpi-label" style="color:#f97316">Accessories</div><div class="kpi-main"><div class="kpi-value">{{ cards.acc|rupiah_short }}</div><div class="kpi-target">Target<strong>{% if target_available %}{{ cards.acc_target|rupiah_short }}{% else %}Not yet{% endif %}</strong></div></div></div><div class="kpi-pct">{% if target_available %}{{ cards.acc_pct|percent_id }}% <small>of target</small>{% else %}— <small>target not yet</small>{% endif %}</div><div class="kpi-progress"><span style="width:{{ cards.acc_pct }}%;background:#f97316"></span></div><div class="kpi-compare"><strong class="{% if mtd_growth.acc is not none %}{% if mtd_growth.acc >= 0 %}positive{% else %}negative{% endif %}{% endif %}">{% if mtd_growth.acc is none %}—{% elif mtd_growth.acc >= 0 %}↑ +{{ mtd_growth.acc|percent_id }}%{% else %}↓ {{ mtd_growth.acc|percent_id }}%{% endif %}</strong><span>MTD vs Last Month{% if mtd_growth.acc is not none %} ({{ previous_mtd.acc|rupiah_short }}){% endif %}</span></div></div>
-</div>
-<div class="achievement-insights">
-{% set device_gap = cards.device - cards.device_target %}
-{% set macbook_gap = cards.macbook - cards.macbook_target %}
-{% set acc_gap = cards.acc - cards.acc_target %}
-<div class="card gap-card"><h3>Gap to Target</h3>
-<div class="projection-timegone">
-  <div class="projection-timegone-head"><span>Time Gone · hari kerja<span class="projection-timegone-days"> · {{ working_days_elapsed }} dari {{ working_days_total }}</span></span><strong>{{ timegone_pct|percent_id }}%</strong></div>
-  <div class="projection-timegone-track" role="progressbar" aria-label="Time Gone hari kerja" aria-valuenow="{{ timegone_pct }}" aria-valuemin="0" aria-valuemax="100"><span style="width:{{ 100 if timegone_pct > 100 else timegone_pct }}%"></span></div>
-  <div class="projection-timegone-foot"><span>{{ working_days_total - working_days_elapsed }} hari kerja tersisa</span></div>
-</div>
-<div class="gap-list">
-  {% for label, gap, pct, color in [('Device', device_gap, cards.device_pct, '#16a34a'), ('MacBook', macbook_gap, cards.macbook_pct, '#dc2626'), ('Accessories', acc_gap, cards.acc_pct, '#f97316')] %}
-  {% set gap_abs = gap if gap >= 0 else -gap %}
-  <div class="gap-row"><div class="gap-head"><span class="gap-category-label {% if label == 'Device' %}device{% elif label == 'MacBook' %}macbook{% else %}acc{% endif %}"><span class="gap-category-icon">{% if label == 'Device' %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="7" y="2.5" width="10" height="19" rx="2"></rect><path d="M10 18.5h4"></path></svg>{% elif label == 'MacBook' %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="5" width="16" height="11" rx="1.5"></rect><path d="M2.5 19h19"></path></svg>{% else %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 13v-2a8 8 0 0 1 16 0v2"></path><rect x="3" y="12" width="4" height="7" rx="2"></rect><rect x="17" y="12" width="4" height="7" rx="2"></rect></svg>{% endif %}</span>{{ label }}</span><span class="gap-result {% if gap >= 0 %}positive{% else %}negative{% endif %}">{% if target_available %}{{ gap_abs|rupiah_short }}{% else %}Not yet{% endif %}</span></div><div class="gap-track"><span style="width:{{ 100 if pct > 100 else pct }}%;background:{{ color }}"></span></div></div>
-  {% endfor %}
-</div></div>
-<div class="card gap-card projection-summary-card"><h3>Sales Projection — Summary</h3>
-  <div class="projection-category-table-wrap">
-    <table class="projection-category-table" aria-label="Sales Projection per kategori">
-      <thead><tr><th scope="col">Kategori</th><th scope="col">Gap vs Time Gone</th><th scope="col">Target Daily</th><th scope="col">Est Closing</th><th scope="col">Est Closing %</th></tr></thead>
-      <tbody>
-        {{ projection_category('Device', 'device', cards.device, cards.device_target) }}
-        {{ projection_category('MacBook', 'macbook', cards.macbook, cards.macbook_target) }}
-        {{ projection_category('Accessories', 'acc', cards.acc, cards.acc_target) }}
-      </tbody>
-      <tfoot><tr><th scope="row">Total</th>{% for key,label in projection_fields %}<td>{{ projection_value(projection_summary,key,label,'Grand Total') }}</td>{% endfor %}</tr></tfoot>
-    </table>
+<div class="rd-row rd-row-top">
+  {#- Kartu Achievement: hijau bila % achievement >= Time Gone, merah bila di bawah Time Gone -#}
+  <div class="card rd-card rd-ach {{ 'is-under' if rd_under else 'is-ok' }}">
+    <div class="rd-head">
+      <span class="rd-title">Achievement</span>
+      <button type="button" class="rd-pill kpi-card-exact" {{ rd_data('', 'Achievement', cards.device_target, cards.device, cards.macbook_target, cards.macbook, cards.acc_target, cards.acc) }}>Detail</button>
+    </div>
+    <div class="rd-ach-main">
+      <button type="button" class="rd-big kpi-card-exact" {{ rd_data('', 'Achievement', cards.device_target, cards.device, cards.macbook_target, cards.macbook, cards.acc_target, cards.acc) }}>{{ cards.sales|rupiah_short }}</button>
+      {{ rd_growth(mtd_growth.sales) }}
+      {% if rd_has_target and ps.gap_vs_timegone is not none %}<span class="rd-chip {{ 'bad' if ps.gap_vs_timegone < 0 else 'ok' }}">{{ '+' if ps.gap_vs_timegone >= 0 else '' }}{{ ps.gap_vs_timegone|rupiah_short }} vs Time Gone</span>{% endif %}
+    </div>
+    <div class="rd-sub">{% if mtd_growth.sales is not none %}{{ previous_mtd.sales|rupiah_short }} bulan lalu · {% endif %}{% if rd_has_target %}target {{ cards.sales_target|rupiah_short }} · <b class="rd-ach-pct">{{ cards.sales_pct|percent_id }}%</b>{% else %}target belum ada{% endif %}</div>
+
+    {#- Grafik Device kumulatif per tanggal: garis = bulan ini, putus-putus = bulan lalu (tanggal sama) -#}
+    {% if achievement_trend and achievement_trend.current %}
+    {% set tr = achievement_trend %}
+    {% set n = tr.days|length %}
+    {% set top = [tr.current[-1], tr.previous[-1], 1]|max %}
+    {% set ns = namespace(cur='', prev='') %}
+    {% for i in range(n) %}
+      {% set x = (i * 1000 / (n - 1)) if n > 1 else 1000 %}
+      {% set yc = 190 - tr.current[i] * 175 / top %}
+      {% set yp = 190 - tr.previous[i] * 175 / top %}
+      {% set ns.cur = ns.cur ~ ('M' if loop.first else ' L') ~ (x|round(1)) ~ ',' ~ (yc|round(1)) %}
+      {% set ns.prev = ns.prev ~ ('M' if loop.first else ' L') ~ (x|round(1)) ~ ',' ~ (yp|round(1)) %}
+    {% endfor %}
+    <div class="rd-chart">
+      <svg viewBox="0 0 1000 200" preserveAspectRatio="none" role="img" aria-label="Device kumulatif per tanggal, bulan ini dibanding bulan lalu">
+        <defs>
+          <linearGradient id="rdGradOk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A3E635" stop-opacity=".45"/><stop offset="1" stop-color="#A3E635" stop-opacity=".04"/></linearGradient>
+          <linearGradient id="rdGradUnder" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F87171" stop-opacity=".4"/><stop offset="1" stop-color="#F87171" stop-opacity=".04"/></linearGradient>
+        </defs>
+        <line x1="0" y1="190" x2="1000" y2="190" class="rd-grid"/><line x1="0" y1="102" x2="1000" y2="102" class="rd-grid"/><line x1="0" y1="15" x2="1000" y2="15" class="rd-grid"/>
+        {% if n > 1 %}<path d="{{ ns.cur }} L1000,190 L0,190 Z" fill="url(#{{ 'rdGradUnder' if rd_under else 'rdGradOk' }})"/>{% endif %}
+        {% if tr.has_previous %}<path d="{{ ns.prev }}" class="rd-line-prev" vector-effect="non-scaling-stroke"/>{% endif %}
+        <path d="{{ ns.cur }}" class="rd-line-cur" vector-effect="non-scaling-stroke"/>
+      </svg>
+      <div class="rd-days">{% set step = 1 if n <= 10 else (2 if n <= 20 else 5) %}{% for d in tr.days %}{% if loop.first or loop.last or (d % step == 0 and n - d >= step) %}<span style="left:{{ ((loop.index0 * 100 / (n - 1)) if n > 1 else 100)|round(2) }}%">{{ d }}{% if loop.first or loop.last %} {{ tr.month_label }}{% endif %}</span>{% endif %}{% endfor %}</div>
+    </div>
+    <div class="rd-note">Grafik = Device MTD per tanggal{% if tr.has_previous %} · garis putus-putus = Device bulan lalu (tanggal sama){% endif %}</div>
+    {% endif %}
+
+    <div class="rd-tiles rd-tiles-3">
+      <button type="button" class="rd-tile kpi-card-exact" {{ rd_data('Device', 'Device', cards.device_target, cards.device, 0, 0, 0, 0) }}><span class="rd-tile-l"><i class="rd-dot dev"></i>Device</span><strong>{{ cards.device|rupiah_short }}</strong></button>
+      <button type="button" class="rd-tile kpi-card-exact" {{ rd_data('Macbook', 'MacBook', cards.device_target, cards.device, cards.macbook_target, cards.macbook, 0, 0) }}><span class="rd-tile-l"><i class="rd-dot mac"></i>MacBook</span><strong>{{ cards.macbook|rupiah_short }}</strong></button>
+      <button type="button" class="rd-tile kpi-card-exact" {{ rd_data('ACC', 'Accessories', cards.device_target, cards.device, cards.macbook_target, cards.macbook, cards.acc_target, cards.acc) }}><span class="rd-tile-l"><i class="rd-dot acc"></i><span class="rd-lg">Accessories</span><span class="rd-sm">ACC</span></span><strong>{{ cards.acc|rupiah_short }}</strong></button>
+    </div>
+    <div class="rd-tiles rd-tiles-4">
+      <div class="rd-tile"><span class="rd-tile-l">Target daily</span><strong>{% if ps.target_daily is not none %}{{ ps.target_daily|rupiah_short }}{% else %}—{% endif %}</strong></div>
+      <div class="rd-tile"><span class="rd-tile-l">Sisa target</span><strong>{% if rd_has_target %}{{ [cards.sales_target - cards.sales, 0]|max|rupiah_short }}{% else %}—{% endif %}</strong></div>
+      <div class="rd-tile"><span class="rd-tile-l">Est closing</span><strong>{% if ps.est_closing is not none %}{{ ps.est_closing|rupiah_short }}{% else %}—{% endif %}</strong></div>
+      <div class="rd-tile"><span class="rd-tile-l">Est closing %</span><strong class="{% if ps.est_closing_pct is not none %}{{ 'rd-ok' if ps.est_closing_pct >= 100 else 'rd-bad' }}{% endif %}">{% if ps.est_closing_pct is not none %}{{ ps.est_closing_pct|percent_id }}%{% else %}—{% endif %}</strong></div>
+    </div>
   </div>
-</div>
+
+  {#- Kartu Per kategori: bar pencapaian + garis Time Gone, rincian target/daily/est dan gap vs Time Gone -#}
+  {% set ns_worst = namespace(label='', gap=0, est=none) %}
+  <div class="card rd-card rd-cat">
+    <div class="rd-head"><span class="rd-title">Per kategori</span><span class="rd-pill rd-pill-static"><i class="rd-tg-mark"></i> = Time Gone {{ timegone_pct|percent_id }}%</span></div>
+    {% for label, focus, actual, target, growth, color, dealer_label in [
+        ('Device', 'Device', cards.device, cards.device_target, mtd_growth.device, '#BEF264', 'Device'),
+        ('MacBook', 'Macbook', cards.macbook, cards.macbook_target, mtd_growth.macbook, '#93C5FD', 'MacBook'),
+        ('Accessories', 'ACC', cards.acc, cards.acc_target, mtd_growth.acc, '#D8B4FE', 'Accessories')] %}
+    {% set pct = (actual * 100 / target) if target else none %}
+    {% set gap = (actual - target * timegone_pct / 100) if target else none %}
+    {% set daily = ([target - actual, 0]|max / rd_remaining_days) if (target and rd_remaining_days > 0) else none %}
+    {% set closing_pct = (actual * 100 / timegone_pct * 100 / target) if (target and timegone_pct > 0) else none %}
+    {% if gap is not none and gap < ns_worst.gap %}{% set ns_worst.label = label %}{% set ns_worst.gap = gap %}{% set ns_worst.est = closing_pct %}{% endif %}
+    <button type="button" class="rd-catrow kpi-card-exact" {{ rd_data(focus, dealer_label, cards.device_target, cards.device, cards.macbook_target if focus != 'Device' else 0, cards.macbook if focus != 'Device' else 0, cards.acc_target if focus == 'ACC' else 0, cards.acc if focus == 'ACC' else 0) }}>
+      <span class="rd-bar"><span class="rd-bar-fill" style="width:{{ [[pct or 0, 0]|max, 100]|min }}%;background:{{ color }}"></span><span class="rd-bar-mark" style="left:{{ [timegone_pct, 100]|min }}%"></span><span class="rd-bar-text"><span>{{ label }}</span><span class="{{ 'rd-bad' if (pct is not none and pct < timegone_pct) else '' }}">{{ actual|rupiah_short }}{% if pct is not none %} · {{ pct|percent_id }}%{% endif %}</span></span></span>
+      <span class="rd-catmeta"><span>{% if target %}target {{ target|rupiah_short }}{% if daily is not none %} · daily {{ daily|rupiah_short }}{% endif %}{% if closing_pct is not none %} · est {{ closing_pct|percent_id }}%{% endif %}{% else %}target belum ada{% endif %}{% if growth is not none %} · {{ '↑' if growth >= 0 else '↓' }}{{ growth|percent_id }}%{% endif %}</span>{% if gap is not none %}<b class="{{ 'rd-bad' if gap < 0 else 'rd-ok' }}">{{ '+' if gap >= 0 else '' }}{{ gap|rupiah_short }}</b>{% endif %}</span>
+    </button>
+    {% endfor %}
+    {% if ns_worst.label %}
+    <div class="rd-alert"><b>{{ ns_worst.label }}</b> kurang {{ (0 - ns_worst.gap)|rupiah_short }} dari Time Gone{% if ns_worst.est is not none %} (est closing {{ ns_worst.est|percent_id }}%){% endif %}.</div>
+    {% endif %}
+    <div class="rd-tg">
+      <div class="rd-tg-head"><span>Time Gone · hari kerja {{ working_days_elapsed }} dari {{ working_days_total }}</span><strong>{{ timegone_pct|percent_id }}%</strong></div>
+      <div class="rd-tg-track"><span style="width:{{ [timegone_pct, 100]|min }}%"></span></div>
+      <div class="rd-tg-foot">{{ rd_remaining_days if rd_remaining_days > 0 else 0 }} hari kerja tersisa{% if latest_in_scope %} · billing s/d {{ latest_in_scope|date_id }}{% endif %}</div>
+    </div>
+  </div>
 </div>
 {# ===== Achievement per Depo ===== #}
 {% if depo_achievement %}
@@ -1428,43 +1601,35 @@ td{padding:10px;border-bottom:1px solid #eef2f7;vertical-align:middle;font-size:
 {% macro rp_noprefix(v) %}{{ (v|rupiah_short)|replace('Rp ', '') }}{% endmacro %}
 {% macro money_or_dash(v) %}{% if v is not none %}{{ v|rupiah }}{% else %}—{% endif %}{% endmacro %}
 
-<section class="dpa-card">
-  <div class="dpa-title">Achievement per Depo</div>
+<section class="card rd-card rd-depo">
+  {% set ns_dp = namespace(up=0, down=0) %}
+  {% for r in depo_achievement %}{% if r.sales_pct is not none and r.sales_target %}{% if r.sales_pct >= timegone_pct %}{% set ns_dp.up = ns_dp.up + 1 %}{% else %}{% set ns_dp.down = ns_dp.down + 1 %}{% endif %}{% endif %}{% endfor %}
+  <div class="rd-head">
+    <span class="rd-title">Achievement per Depo</span>
+    <span class="rd-head-tools"><span class="rd-pill rd-pill-static"><i class="rd-tg-mark"></i> = Time Gone {{ timegone_pct|percent_id }}%</span>{% if ns_dp.up %}<span class="rd-chip ok">{{ ns_dp.up }} di atas Time Gone</span>{% endif %}{% if ns_dp.down %}<span class="rd-chip bad">{{ ns_dp.down }} di bawah Time Gone</span>{% endif %}</span>
+  </div>
 
-  <div class="dpa-grid">
+  <div class="rd-depo-grid">
     {% for r in depo_achievement %}
-    {% set st = st_key(r.sales_pct)|trim %}
-    <div class="dpa-depo{% if st %} dpa-st-{{ st }}{% endif %}" role="button" tabindex="0" aria-haspopup="dialog"
+    {% set has_pct = r.sales_pct is not none and r.sales_target %}
+    {% set under = has_pct and r.sales_pct < timegone_pct %}
+    <div class="rd-depo-col" role="button" tabindex="0" aria-haspopup="dialog"
          onclick="document.getElementById('dpa-dialog-{{ loop.index }}').showModal()"
          onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}">
-      <div class="dpa-name"><span>{{ r.label }}</span><span class="dpa-name-right"><span class="dpa-chip">{{ pct_text(r.sales_pct) }}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg></span></div>
-      <div class="dpa-main">
-        <span class="dpa-lbl dpa-c1 dpa-r1">Target</span>
-        <span class="dpa-lbl dpa-c3 dpa-r1">Achievement</span>
-        <span class="dpa-target dpa-c1 dpa-r2">{{ r.sales_target|rupiah_short if r.sales_target else '—' }}</span>
-        <span class="dpa-arw dpa-c2 dpa-r2" aria-hidden="true">→</span>
-        <span class="dpa-value dpa-c3 dpa-r2">{{ r.sales|rupiah_short }}</span>
+      <div class="rd-depo-head"><b>{{ r.label }}</b>{% if has_pct %}<span class="rd-chip {{ 'bad' if under else 'ok' }}">{{ 'Di bawah Time Gone' if under else 'Di atas Time Gone' }}</span>{% endif %}</div>
+      <span class="rd-bar rd-bar-lg"><span class="rd-bar-fill" style="width:{{ bar_w(r.sales_pct) }}%;background:{{ '#FCA5A5' if under else '#BEF264' }}"></span><span class="rd-bar-mark" style="left:{{ [timegone_pct, 100]|min }}%"></span><span class="rd-bar-text"><span class="rd-muted">target {{ rp_noprefix(r.sales_target) if r.sales_target else '—' }}</span><span class="{{ 'rd-bad' if under else '' }}">{{ r.sales|rupiah_short }} · {{ pct_text(r.sales_pct) }}</span></span></span>
+      <div class="rd-tiles rd-tiles-3">
+        {% for c in r.categories %}
+        {% set c_under = c.pct is not none and c.target and c.pct < timegone_pct %}
+        <div class="rd-tile"><span class="rd-tile-l">{{ 'ACC' if c.key == 'acc' else c.label }}</span><strong class="{% if c.pct is not none and c.target %}{{ 'rd-bad' if c_under else 'rd-ok' }}{% endif %}">{{ pct_text(c.pct) }}</strong></div>
+        {% endfor %}
       </div>
-      <div class="dpa-gapline {{ gap_cls(r.gap) }}">Gap {{ gap_short(r.gap) }}</div>
-      <div class="dpa-bar"><span style="width:{{ bar_w(r.sales_pct) }}%"></span></div>
-
-      {% for c in r.categories %}
-      {% set cls = 'dpa-device' if c.key == 'device' else ('dpa-mac' if c.key == 'macbook' else 'dpa-acc') %}
-      <div class="dpa-row">
-        <span class="{{ cls }}">{{ c.label }}</span>
-        <span class="dpa-t">{{ rp_noprefix(c.target) if c.target else '—' }}</span>
-        <span class="dpa-arw" aria-hidden="true">→</span>
-        <span class="dpa-a">{{ rp_noprefix(c.actual) }}</span>
-        <b class="{{ cls }}">{{ pct_text(c.pct) }}</b>
+      <div class="rd-tiles rd-tiles-3">
+        <div class="rd-tile"><span class="rd-tile-l">BO</span><strong>{{ r.bo }}{% if r.bo_target %}<small>/{{ r.bo_target }}</small>{% endif %}</strong></div>
+        <div class="rd-tile"><span class="rd-tile-l">QVO</span><strong>{{ r.qvo }}{% if r.qvo_target %}<small>/{{ r.qvo_target }}</small>{% endif %}</strong></div>
+        <div class="rd-tile"><span class="rd-tile-l">Est closing</span><strong>{{ pct_text(r.projection.est_closing_pct) }}</strong></div>
       </div>
-      {% endfor %}
-
-      <div class="dpa-kpi">
-        <div class="dpa-kpi-tile dpa-kpi-bo"><span>BO</span><strong>{{ kpi_text(r.bo, r.bo_target) }}</strong></div>
-        <div class="dpa-kpi-tile dpa-kpi-qvo"><span>QVO</span><strong>{{ kpi_text(r.qvo, r.qvo_target) }}</strong></div>
-      </div>
-
-      <div class="dpa-foot">{{ mtd_text(r.mtd_growth, r.prev_sales) }}<span>Est closing <strong>{{ pct_text(r.projection.est_closing_pct) }}</strong></span></div>
+      <div class="rd-depo-foot">{% if r.mtd_growth is not none %}<span class="{{ 'rd-ok' if r.mtd_growth >= 0 else 'rd-bad' }}">{{ '↑ +' if r.mtd_growth >= 0 else '↓ ' }}{{ r.mtd_growth|percent_id }}%</span> <span class="rd-muted">vs bln lalu ({{ r.prev_sales|rupiah_short }})</span>{% else %}<span class="rd-muted">— vs bln lalu</span>{% endif %}<span class="rd-link">Detail ›</span></div>
     </div>
     {% endfor %}
   </div>
@@ -1472,16 +1637,15 @@ td{padding:10px;border-bottom:1px solid #eef2f7;vertical-align:middle;font-size:
   {% set total_gap = (cards.sales - cards.sales_target) if cards.sales_target else none %}
   {% set t_bo = depo_achievement|sum(attribute='bo') %}{% set t_bo_tg = depo_achievement|sum(attribute='bo_target') %}
   {% set t_qvo = depo_achievement|sum(attribute='qvo') %}{% set t_qvo_tg = depo_achievement|sum(attribute='qvo_target') %}
-  <div class="dpa-total">
-    {% set t_pct = cards.sales_pct if cards.sales_target else none %}{% set t_st = st_key(t_pct)|trim %}
-    <span class="dpa-total-label">TOTAL</span>
-    <span class="dpa-total-value {{ t_st }}"><small>{{ cards.sales_target|rupiah_short if cards.sales_target else '—' }}</small><span class="dpa-kpi-arw">→</span>{{ cards.sales|rupiah_short }}</span>
-    <span class="dpa-chip {{ t_st }}">{{ pct_text(t_pct) }}</span>
-    <span>Gap <span class="{{ gap_cls(total_gap) }}">{{ gap_short(total_gap) }}</span></span>
-    <span class="dpa-total-kpi">BO <strong>{{ kpi_text(t_bo, t_bo_tg) }}</strong></span>
-    <span class="dpa-total-kpi">QVO <strong>{{ kpi_text(t_qvo, t_qvo_tg) }}</strong></span>
+  {% set t_pct = cards.sales_pct if cards.sales_target else none %}
+  <div class="rd-depo-total">
+    <b>Total</b>
+    <span>{{ cards.sales|rupiah_short }}{% if cards.sales_target %} / {{ rp_noprefix(cards.sales_target) }} · <b class="{{ 'rd-bad' if t_pct < timegone_pct else 'rd-ok' }}">{{ pct_text(t_pct) }}</b>{% endif %}</span>
+    <span>Gap <b class="{{ gap_cls(total_gap) }}">{{ gap_short(total_gap) }}</b></span>
+    <span>BO <b>{{ t_bo }}{% if t_bo_tg %}/{{ t_bo_tg }}{% endif %}</b></span>
+    <span>QVO <b>{{ t_qvo }}{% if t_qvo_tg %}/{{ t_qvo_tg }}{% endif %}</b></span>
+    <span>Est closing <b>{{ pct_text(projection_summary.est_closing_pct) }}</b></span>
     {{ mtd_text(mtd_growth.sales, previous_mtd.sales) }}
-    <span>Est closing {{ pct_text(projection_summary.est_closing_pct) }}</span>
   </div>
 </section>
 
@@ -1554,7 +1718,7 @@ td{padding:10px;border-bottom:1px solid #eef2f7;vertical-align:middle;font-size:
           <div class="mobile-hybrid-tile"><div class="mobile-hybrid-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 4-8 4-8-4 8-4Z"></path><path d="m4 12 8 4 8-4"></path><path d="m4 17 8 4 8-4"></path></svg>Grand Total</div><button type="button" class="hybrid-achievement mobile-hybrid-ach sales-exact-link" data-focus="" data-dealer="{{ r.salesman|e }}" data-salesman="{{ r.salesman|e }}" data-depo="{{ ((filter_salesman_depos.get(r.salesman) or [])|join(', ') or depo_filters|join(', '))|e }}" data-kind="salesman" data-bo="{{ r.bo|int }}" data-bo-target="{{ r.bo_target|int }}" data-qvo="{{ r.qvo|int }}" data-qvo-target="{{ r.qvo_target|int }}" data-device-target="{{ r.device_target }}" data-device-ach="{{ r.device }}" data-macbook-target="{{ r.macbook_target }}" data-macbook-ach="{{ r.macbook }}" data-acc-target="{{ r.acc_target }}" data-acc-ach="{{ r.acc }}">{{ r.total|rupiah_short }}</button><span class="hybrid-pct">{% if target_available %}{{ r.sales_pct|percent_id }}%{% else %}—{% endif %}</span><div class="mobile-kpi-track"><i style="width:{{ 100 if r.sales_pct > 100 else r.sales_pct }}%"></i></div></div>
         </div>
         <div class="mobile-summary-row">
-          <div class="mobile-summary-box est"><div class="mobile-summary-icon red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"></circle><circle cx="12" cy="12" r="4"></circle><path d="M12 2v3M22 12h-3"></path></svg></div><span>Est Closing %</span>{% if p %}<button type="button" class="hybrid-proj-btn sales-projection-trigger {% if p.est_closing_pct is not none and p.est_closing_pct >= 100 %}on-track{% elif p.est_closing_pct is not none and p.est_closing_pct < 50 %}risk{% endif %}" data-person="{{ r.salesman|e }}" data-gap="{{ p.gap_vs_timegone if p.gap_vs_timegone is not none else '' }}" data-daily="{{ p.target_daily if p.target_daily is not none else '' }}" data-closing="{{ p.est_closing if p.est_closing is not none else '' }}" data-pct="{{ p.est_closing_pct if p.est_closing_pct is not none else '' }}">{% if p.est_closing_pct is not none %}{{ p.est_closing_pct|percent_id }}%{% else %}—{% endif %}</button>{% else %}<strong>—</strong>{% endif %}</div>
+          <div class="mobile-summary-box est"><div class="mobile-summary-icon red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"></circle><circle cx="12" cy="12" r="4"></circle><path d="M12 2v3M22 12h-3"></path></svg></div><span>Est Closing %</span>{% if p %}<button type="button" class="hybrid-proj-btn sales-projection-trigger {% if p.est_closing_pct is not none and p.est_closing_pct >= 100 %}on-track{% elif p.est_closing_pct is not none %}risk{% endif %}" data-person="{{ r.salesman|e }}" data-gap="{{ p.gap_vs_timegone if p.gap_vs_timegone is not none else '' }}" data-daily="{{ p.target_daily if p.target_daily is not none else '' }}" data-closing="{{ p.est_closing if p.est_closing is not none else '' }}" data-pct="{{ p.est_closing_pct if p.est_closing_pct is not none else '' }}">{% if p.est_closing_pct is not none %}{{ p.est_closing_pct|percent_id }}%{% else %}—{% endif %}</button>{% else %}<strong>—</strong>{% endif %}</div>
           <div class="mobile-summary-box"><div class="mobile-summary-icon red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M5 7h14M7 7l-4 7h8L7 7Zm10 0-4 7h8l-4-7Z"></path></svg></div><span>Gap vs Time Gone</span><strong class="{% if p and p.gap_vs_timegone is not none and p.gap_vs_timegone >= 0 %}good{% elif p and p.gap_vs_timegone is not none %}bad{% endif %}">{% if not p or p.gap_vs_timegone is none %}—{% else %}{% if p.gap_vs_timegone > 0 %}+{% endif %}{{ p.gap_vs_timegone|rupiah_short }}{% endif %}</strong></div>
           <div class="mobile-summary-box"><div class="mobile-summary-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 16l5-5 4 4 7-8"></path><path d="M15 7h5v5"></path></svg></div><span>Target Daily</span><strong class="value-blue">{% if not p or p.target_daily is none %}—{% else %}{{ p.target_daily|rupiah_short }}{% endif %}</strong></div>
           <div class="mobile-summary-box"><div class="mobile-summary-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 21V4M5 5h10l-2 3 2 3H5"></path></svg></div><span>Est Closing</span><strong class="value-blue">{% if not p or p.est_closing is none %}—{% else %}{{ p.est_closing|rupiah_short }}{% endif %}</strong></div>
@@ -1566,10 +1730,10 @@ td{padding:10px;border-bottom:1px solid #eef2f7;vertical-align:middle;font-size:
 
   <div class="card table-card desktop-table hybrid-sales-card"><div class="table-wrap" style="overflow-x:hidden">
     {% macro sa_short(v) %}{{ (v|rupiah_short)|replace('Rp ', '') }}{% endmacro %}
-    {% macro sa_st(v) %}{% if v >= 100 %}ok{% elif v >= 80 %}mid{% else %}low{% endif %}{% endmacro %}
-    {% macro sa_cell(focus, value, target, dealer, salesman, depo, t, q=none) %}<span class="sa-pair"><span class="sa-tgt">{% if target_available and target %}{{ sa_short(target) }}{% else %}—{% endif %}</span><span class="sa-arw" aria-hidden="true">→</span><button type="button" class="hybrid-achievement sales-exact-link" data-focus="{{ focus }}"{% if q %} data-kind="salesman" data-bo="{{ q.bo|int }}" data-bo-target="{{ q.bo_target|int }}" data-qvo="{{ q.qvo|int }}" data-qvo-target="{{ q.qvo_target|int }}"{% endif %} data-dealer="{{ dealer|e }}" data-salesman="{{ salesman|e }}" data-depo="{{ depo|e }}" data-device-target="{{ t.device_target }}" data-device-ach="{{ t.device }}" data-macbook-target="{{ t.macbook_target }}" data-macbook-ach="{{ t.macbook }}" data-acc-target="{{ t.acc_target }}" data-acc-ach="{{ t.acc }}">{{ sa_short(value) }}</button></span>{% endmacro %}
+    {% macro sa_st(v) %}{% if v >= timegone_pct %}ok{% else %}low{% endif %}{% endmacro %}
+    {% macro sa_cell(focus, value, target, dealer, salesman, depo, t, q=none) %}{% set cell_pct = (value * 100 / target) if (target_available and target) else none %}{% set cell_color = {'Device':'#A3E635','Macbook':'#60A5FA','ACC':'#C084FC'}.get(focus, '#3B82F6') %}<span class="sa-cell"><span class="sa-cell-top"><button type="button" class="hybrid-achievement sales-exact-link" data-focus="{{ focus }}"{% if q %} data-kind="salesman" data-bo="{{ q.bo|int }}" data-bo-target="{{ q.bo_target|int }}" data-qvo="{{ q.qvo|int }}" data-qvo-target="{{ q.qvo_target|int }}"{% endif %} data-dealer="{{ dealer|e }}" data-salesman="{{ salesman|e }}" data-depo="{{ depo|e }}" data-device-target="{{ t.device_target }}" data-device-ach="{{ t.device }}" data-macbook-target="{{ t.macbook_target }}" data-macbook-ach="{{ t.macbook }}" data-acc-target="{{ t.acc_target }}" data-acc-ach="{{ t.acc }}">{{ sa_short(value) }}</button><span class="sa-of">/ {% if target_available and target %}{{ sa_short(target) }}{% else %}—{% endif %}</span></span>{% if cell_pct is not none %}<span class="sa-mini"><i style="width:{{ [cell_pct, 100]|min }}%;background:{{ '#FCA5A5' if cell_pct < timegone_pct else cell_color }}"></i><b style="left:{{ [timegone_pct, 100]|min }}%"></b></span>{% endif %}</span>{% endmacro %}
     {% if sales_rows %}<table class="hybrid-sales-table"><colgroup><col class="salesman"><col class="metric"><col class="metric"><col class="metric"><col class="total"><col class="sa-pct"><col class="proj-gap"><col class="proj-daily"><col class="proj-closing"><col class="proj-pct"></colgroup>
-      <thead><tr><th>Salesman</th><th><span class="sa-head"><span class="hybrid-head hybrid-device"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2.5" width="10" height="19" rx="2"></rect></svg>Device</span><span class="sa-pair sa-sub" aria-hidden="true"><span>Target</span><span></span><span>Ach</span></span></span></th><th><span class="sa-head"><span class="hybrid-head hybrid-mac"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="11" rx="1.5"></rect><path d="M2.5 19h19"></path></svg>MacBook</span><span class="sa-pair sa-sub" aria-hidden="true"><span>Target</span><span></span><span>Ach</span></span></span></th><th><span class="sa-head"><span class="hybrid-head hybrid-acc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 13v-2a8 8 0 0 1 16 0v2"></path><rect x="3" y="12" width="4" height="7" rx="2"></rect><rect x="17" y="12" width="4" height="7" rx="2"></rect></svg>ACC</span><span class="sa-pair sa-sub" aria-hidden="true"><span>Target</span><span></span><span>Ach</span></span></span></th><th><span class="sa-head"><span class="hybrid-head hybrid-total"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V9"></path><path d="M10 19V5"></path><path d="M16 19v-7"></path><path d="M22 19H2"></path></svg>Grand Total</span><span class="sa-pair sa-sub" aria-hidden="true"><span>Target</span><span></span><span>Ach</span></span></span></th><th class="sa-pct-head">%</th><th class="proj-formula-th" role="button" tabindex="0" data-formula="gap" aria-haspopup="dialog"><span class="hybrid-proj-head proj-red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 7h14"></path><path d="M7 7 3 14h8L7 7Zm10 0-4 7h8l-4-7Z"></path></svg><span>Gap vs<br>Time Gone</span><span class="proj-info" aria-hidden="true">i</span></span></th><th class="proj-formula-th" role="button" tabindex="0" data-formula="daily" aria-haspopup="dialog"><span class="hybrid-proj-head proj-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16l5-5 4 4 7-8"></path><path d="M15 7h5v5"></path></svg><span>Target<br>Daily</span><span class="proj-info" aria-hidden="true">i</span></span></th><th class="proj-formula-th" role="button" tabindex="0" data-formula="closing" aria-haspopup="dialog"><span class="hybrid-proj-head proj-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"></path><path d="M5 5h10l-2 3 2 3H5"></path></svg><span>Est Closing</span><span class="proj-info" aria-hidden="true">i</span></span></th><th class="proj-formula-th" role="button" tabindex="0" data-formula="pct" aria-haspopup="dialog"><span class="hybrid-proj-head proj-red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"></circle><circle cx="12" cy="12" r="4"></circle><path d="M12 2v3M22 12h-3"></path></svg><span>Est %</span><span class="proj-info" aria-hidden="true">i</span></span></th></tr></thead>
+      <thead><tr><th>Salesman</th><th><span class="sa-head"><span class="hybrid-head hybrid-device"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2.5" width="10" height="19" rx="2"></rect></svg>Device</span><span class="sa-sub">Ach / Target</span></span></th><th><span class="sa-head"><span class="hybrid-head hybrid-mac"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="11" rx="1.5"></rect><path d="M2.5 19h19"></path></svg>MacBook</span><span class="sa-sub">Ach / Target</span></span></th><th><span class="sa-head"><span class="hybrid-head hybrid-acc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 13v-2a8 8 0 0 1 16 0v2"></path><rect x="3" y="12" width="4" height="7" rx="2"></rect><rect x="17" y="12" width="4" height="7" rx="2"></rect></svg>ACC</span><span class="sa-sub">Ach / Target</span></span></th><th><span class="sa-head"><span class="hybrid-head hybrid-total"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V9"></path><path d="M10 19V5"></path><path d="M16 19v-7"></path><path d="M22 19H2"></path></svg>Grand Total</span><span class="sa-sub">Ach / Target</span></span></th><th class="sa-pct-head">%</th><th class="proj-formula-th" role="button" tabindex="0" data-formula="gap" aria-haspopup="dialog"><span class="hybrid-proj-head proj-red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 7h14"></path><path d="M7 7 3 14h8L7 7Zm10 0-4 7h8l-4-7Z"></path></svg><span>Gap vs<br>Time Gone</span><span class="proj-info" aria-hidden="true">i</span></span></th><th class="proj-formula-th" role="button" tabindex="0" data-formula="daily" aria-haspopup="dialog"><span class="hybrid-proj-head proj-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16l5-5 4 4 7-8"></path><path d="M15 7h5v5"></path></svg><span>Target<br>Daily</span><span class="proj-info" aria-hidden="true">i</span></span></th><th class="proj-formula-th" role="button" tabindex="0" data-formula="closing" aria-haspopup="dialog"><span class="hybrid-proj-head proj-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"></path><path d="M5 5h10l-2 3 2 3H5"></path></svg><span>Est Closing</span><span class="proj-info" aria-hidden="true">i</span></span></th><th class="proj-formula-th" role="button" tabindex="0" data-formula="pct" aria-haspopup="dialog"><span class="hybrid-proj-head proj-red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"></circle><circle cx="12" cy="12" r="4"></circle><path d="M12 2v3M22 12h-3"></path></svg><span>Est %</span><span class="proj-info" aria-hidden="true">i</span></span></th></tr></thead>
       {% set sa_quality = {} %}{% for x in table %}{% set _ = sa_quality.update({x.salesman: x}) %}{% endfor %}
       <tbody>{% for r in sales_rows %}{% set p = r.projection %}{% set row_depo = ('Tanpa Depo' if r.depo == 'Unmapped' else r.depo) if r.depo else ((filter_salesman_depos.get(r.salesman) or [])|join(', ') or depo_filters|join(', ')) %}<tr><td><strong>{{ r.salesman }}</strong>{% if r.depo %}<span class="sa-depo">{{ 'Tanpa Depo' if r.depo == 'Unmapped' else r.depo }}</span>{% endif %}</td>
         {% for focus,value,target in [('Device',r.device,r.device_target),('Macbook',r.macbook,r.macbook_target),('ACC',r.acc,r.acc_target),('',r.total,r.target_total)] %}<td class="{% if focus == '' %}hybrid-total-cell{% endif %}">{{ sa_cell(focus, value, target, r.salesman, r.salesman, row_depo, r, r.depo_quality or sa_quality.get(r.salesman)) }}</td>{% endfor %}
@@ -1577,13 +1741,13 @@ td{padding:10px;border-bottom:1px solid #eef2f7;vertical-align:middle;font-size:
         <td><span class="hybrid-projection-value {% if p and p.gap_vs_timegone is not none and p.gap_vs_timegone >= 0 %}positive{% elif p and p.gap_vs_timegone is not none %}negative{% endif %}">{% if not p or p.gap_vs_timegone is none %}—{% else %}{% if p.gap_vs_timegone > 0 %}+{% endif %}{{ p.gap_vs_timegone|rupiah_short }}{% endif %}</span></td>
         <td><span class="hybrid-projection-value blue">{% if not p or p.target_daily is none %}—{% else %}{{ p.target_daily|rupiah_short }}{% endif %}</span></td>
         <td><span class="hybrid-projection-value blue">{% if not p or p.est_closing is none %}—{% else %}{{ p.est_closing|rupiah_short }}{% endif %}</span></td>
-        <td>{% if p %}<button type="button" class="hybrid-proj-btn sales-projection-trigger {% if p.est_closing_pct is not none and p.est_closing_pct >= 100 %}on-track{% elif p.est_closing_pct is not none and p.est_closing_pct < 50 %}risk{% endif %}" data-person="{{ r.salesman|e }}" data-gap="{{ p.gap_vs_timegone if p.gap_vs_timegone is not none else '' }}" data-daily="{{ p.target_daily if p.target_daily is not none else '' }}" data-closing="{{ p.est_closing if p.est_closing is not none else '' }}" data-pct="{{ p.est_closing_pct if p.est_closing_pct is not none else '' }}">{% if p.est_closing_pct is not none %}{{ p.est_closing_pct|percent_id }}%{% else %}—{% endif %}</button>{% else %}—{% endif %}</td></tr>{% endfor %}
+        <td>{% if p %}<button type="button" class="hybrid-proj-btn sales-projection-trigger {% if p.est_closing_pct is not none and p.est_closing_pct >= 100 %}on-track{% elif p.est_closing_pct is not none %}risk{% endif %}" data-person="{{ r.salesman|e }}" data-gap="{{ p.gap_vs_timegone if p.gap_vs_timegone is not none else '' }}" data-daily="{{ p.target_daily if p.target_daily is not none else '' }}" data-closing="{{ p.est_closing if p.est_closing is not none else '' }}" data-pct="{{ p.est_closing_pct if p.est_closing_pct is not none else '' }}">{% if p.est_closing_pct is not none %}{{ p.est_closing_pct|percent_id }}%{% else %}—{% endif %}</button>{% else %}—{% endif %}</td></tr>{% endfor %}
         <tr class="grand-total"><td>GRAND TOTAL</td>{% for focus,value,target in [('Device',cards.device,cards.device_target),('Macbook',cards.macbook,cards.macbook_target),('ACC',cards.acc,cards.acc_target),('',cards.sales,cards.sales_target)] %}<td class="{% if focus == '' %}hybrid-total-cell{% endif %}">{{ sa_cell(focus, value, target, 'Grand Total', salesman_filters|join(', ') if salesman_filters else 'All Salesman', depo_filters|join(', '), cards) }}</td>{% endfor %}
           <td>{% if target_available and cards.sales_target %}<span class="sa-pill {{ sa_st(cards.sales_pct)|trim }}">{{ cards.sales_pct|percent_id }}%</span>{% else %}—{% endif %}</td>
           <td><span class="hybrid-projection-value {% if projection_summary.gap_vs_timegone is not none and projection_summary.gap_vs_timegone >= 0 %}positive{% elif projection_summary.gap_vs_timegone is not none %}negative{% endif %}">{% if projection_summary.gap_vs_timegone is none %}—{% else %}{% if projection_summary.gap_vs_timegone > 0 %}+{% endif %}{{ projection_summary.gap_vs_timegone|rupiah_short }}{% endif %}</span></td>
           <td><span class="hybrid-projection-value blue">{% if projection_summary.target_daily is none %}—{% else %}{{ projection_summary.target_daily|rupiah_short }}{% endif %}</span></td>
           <td><span class="hybrid-projection-value blue">{% if projection_summary.est_closing is none %}—{% else %}{{ projection_summary.est_closing|rupiah_short }}{% endif %}</span></td>
-          <td><button type="button" class="hybrid-proj-btn sales-projection-trigger {% if projection_summary.est_closing_pct is not none and projection_summary.est_closing_pct >= 100 %}on-track{% elif projection_summary.est_closing_pct is not none and projection_summary.est_closing_pct < 50 %}risk{% endif %}" data-person="Grand Total" data-gap="{{ projection_summary.gap_vs_timegone if projection_summary.gap_vs_timegone is not none else '' }}" data-daily="{{ projection_summary.target_daily if projection_summary.target_daily is not none else '' }}" data-closing="{{ projection_summary.est_closing if projection_summary.est_closing is not none else '' }}" data-pct="{{ projection_summary.est_closing_pct if projection_summary.est_closing_pct is not none else '' }}">{% if projection_summary.est_closing_pct is not none %}{{ projection_summary.est_closing_pct|percent_id }}%{% else %}—{% endif %}</button></td></tr>
+          <td><button type="button" class="hybrid-proj-btn sales-projection-trigger {% if projection_summary.est_closing_pct is not none and projection_summary.est_closing_pct >= 100 %}on-track{% elif projection_summary.est_closing_pct is not none %}risk{% endif %}" data-person="Grand Total" data-gap="{{ projection_summary.gap_vs_timegone if projection_summary.gap_vs_timegone is not none else '' }}" data-daily="{{ projection_summary.target_daily if projection_summary.target_daily is not none else '' }}" data-closing="{{ projection_summary.est_closing if projection_summary.est_closing is not none else '' }}" data-pct="{{ projection_summary.est_closing_pct if projection_summary.est_closing_pct is not none else '' }}">{% if projection_summary.est_closing_pct is not none %}{{ projection_summary.est_closing_pct|percent_id }}%{% else %}—{% endif %}</button></td></tr>
       </tbody></table>{% else %}<div class="empty">Belum ada target/billing untuk periode ini.</div>{% endif %}
   </div></div>
   <div class="sales-achievement-note"><span class="info-dot">i</span><span>Klik angka Achievement untuk melihat Target, Achievement %, dan Gap. Sales Projection tampil langsung; klik Est Closing % untuk detail lengkap.</span></div>

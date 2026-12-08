@@ -3661,6 +3661,7 @@ def _dashboard_context_uncached():
     previous_mtd = {'sales': 0.0, 'device': 0.0, 'macbook': 0.0, 'acc': 0.0}
     mtd_growth = {key: None for key in previous_mtd}
     previous_mtd_by_depo = {}  # periode yang sama bulan lalu, per depo (kartu Achievement per Depo)
+    previous_device_by_day = {}  # Device bulan lalu per tanggal (grafik kartu Achievement)
     previous_cutoff = None
     if latest_in_scope:
         previous_end = start - timedelta(days=1)
@@ -3706,9 +3707,36 @@ def _dashboard_context_uncached():
                 previous_mtd['sales'] += amount
                 previous_mtd[row.category.lower() if row.category != 'ACC' else 'acc'] += amount
                 previous_mtd_by_depo[depo or 'Unmapped'] = previous_mtd_by_depo.get(depo or 'Unmapped', 0.0) + amount
+                if row.category == 'Device' and row.billing_date:
+                    day = row.billing_date.day
+                    previous_device_by_day[day] = previous_device_by_day.get(day, 0.0) + amount
         for key, previous_value in previous_mtd.items():
             if previous_value != 0:
                 mtd_growth[key] = (cards[key] - previous_value) / previous_value * 100
+
+    # Grafik kartu Achievement: Device kumulatif per tanggal bulan ini vs bulan lalu
+    # (tanggal yang sama). Scope sama dengan kartu: billing salesman yang tampil.
+    achievement_trend = None
+    if latest_in_scope:
+        trend_people = {row['salesman'] for row in table}
+        device_by_day = {}
+        for r, owner, _trend_depo in scoped_billing:
+            if r.category == 'Device' and owner in trend_people and r.billing_date:
+                day = r.billing_date.day
+                device_by_day[day] = device_by_day.get(day, 0.0) + float(r.nett_amount or 0)
+        trend_current, trend_previous, run_current, run_previous = [], [], 0.0, 0.0
+        for day in range(1, latest_in_scope.day + 1):
+            run_current += device_by_day.get(day, 0.0)
+            run_previous += previous_device_by_day.get(day, 0.0)
+            trend_current.append(run_current)
+            trend_previous.append(run_previous)
+        achievement_trend = {
+            'days': list(range(1, latest_in_scope.day + 1)),
+            'current': trend_current,
+            'previous': trend_previous,
+            'has_previous': run_previous > 0,
+            'month_label': QVO_MONTHS_ID[latest_in_scope.month - 1],
+        }
     # Achievement is sourced from Billing independently of Monthly Target.
     # Keep the target state explicit so templates can show Not yet instead of Rp0.
     target_available = bool(scoped_targets)
@@ -4033,6 +4061,7 @@ def _dashboard_context_uncached():
         dealer_no_purchase=dealer_no_purchase, qvo_opportunities=qvo_opportunities,
         no_purchase_target_total=no_purchase_target_total,
         previous_mtd=previous_mtd, mtd_growth=mtd_growth, previous_cutoff=previous_cutoff,
+        achievement_trend=achievement_trend,
         qvo_potential=qvo_potential, qvo_history_months=qvo_history_months,
         distribution_dealers=distribution_dealers,
         speed_week_cutoffs={w: c.isoformat() for w, c in week_cutoffs.items()},
