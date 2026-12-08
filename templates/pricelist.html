@@ -172,12 +172,73 @@ body.price-customer .price-table.pl2 th.c-cap{width:55%}
   body.price-customer .price-table.pl2 th.c-cap{width:55%}
   .pl-group-right{gap:6px}
 }
+/* v3: kartu kategori + panel ringkasan (filter) + dropdown copy + JPG per seri */
+.pl-updated{display:block;margin-top:3px;color:#64748b;font-size:12px;font-weight:600}
+.pl-updated:empty{display:none}
+.pl-top{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;margin-bottom:14px}
+.pl-cats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.pl-cats .price-tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-width:0;padding:10px;border:1px solid #e2e8f0;border-radius:14px;background:#fff;color:#334155;font-size:15px;font-weight:800;cursor:pointer;transition:box-shadow .15s,border-color .15s}
+.pl-cats .price-tab:hover{border-color:#cbd5e1;box-shadow:0 4px 12px rgba(15,23,42,.06)}
+.pl-cats .price-tab.active{background:#fff;color:#0b3765;border:2px solid #0b3765;padding:9px;box-shadow:0 6px 16px rgba(11,55,101,.14)}
+.pl-cat-img{width:100%;max-width:120px;aspect-ratio:1/1;object-fit:contain;border-radius:10px}
+.pl-cat-icon{display:grid;place-items:center;width:100%;max-width:120px;aspect-ratio:1/1;border-radius:10px;background:#f1f5f9;font-size:40px}
+.pl-cat-icon[hidden]{display:none}
+.pl-sum{display:flex;flex-direction:column;justify-content:center;padding:6px 10px;border:1px solid #e2e8f0;border-radius:14px;background:#fff}
+.pl-sum[hidden]{display:none}
+.pl-sum-row{display:flex;align-items:center;gap:10px;width:100%;padding:9px 8px;border:0;border-radius:9px;background:transparent;font:inherit;text-align:left;cursor:pointer}
+.pl-sum-row+.pl-sum-row{border-top:1px solid #f1f5f9}
+.pl-sum-row:hover{background:#f8fafc}
+.pl-sum-ic{display:grid;place-items:center;flex:0 0 28px;width:28px;height:28px;border-radius:50%;font-size:13px}
+.pl-sum-t{flex:1;font-weight:700;color:#0b2545}
+.pl-sum-short{display:none}
+.pl-sum-n{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}.pl-sum-n small{font-size:12px;font-weight:600}
+.pl-sum-row.up .pl-sum-ic{background:#fde8e8;color:#c81e1e}.pl-sum-row.up .pl-sum-n{color:#c81e1e}
+.pl-sum-row.down .pl-sum-ic{background:#e3f4ea;color:#167044}.pl-sum-row.down .pl-sum-n{color:#167044}
+.pl-sum-row.new .pl-sum-ic{background:#e0ecff;color:#1d4ed8}.pl-sum-row.new .pl-sum-n{color:#1d4ed8}
+.pl-sum-row.active .pl-sum-ic{background:#e3f4ea;color:#167044}.pl-sum-row.active .pl-sum-n{color:#167044}
+.pl-sum-row.zero{opacity:.4}
+.pl-sum-row.sel{background:#eef4ff;box-shadow:inset 3px 0 0 #0b3765}
+.pl-sum-row.sel.up{background:#fff1f1;box-shadow:inset 3px 0 0 #c81e1e}
+.pl-sum-row.sel .pl-sum-t::after{content:" ✕";color:#94a3b8;font-weight:600}
+.pl-toolbar .pl-mode{flex:0 0 auto}
+.pl-copy{position:relative;display:inline-flex;flex:0 0 auto}
+.pl-copy .price-btn.copy{width:auto;border-radius:9px 0 0 9px}
+.pl-copy .price-btn.copy.pl-copy-caret{border-radius:0 9px 9px 0;border-left:1px solid rgba(255,255,255,.35);padding:9px 11px}
+.pl-copy-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:30;width:250px;padding:6px;border:1px solid #dbe3ed;border-radius:10px;background:#fff;box-shadow:0 10px 24px rgba(15,23,42,.12)}
+.pl-copy-menu[hidden]{display:none}
+.pl-copy-menu button{display:block;width:100%;padding:8px 10px;border:0;border-radius:7px;background:transparent;color:#334155;font:inherit;font-size:13px;font-weight:700;text-align:left;cursor:pointer}
+.pl-copy-menu button:hover{background:#f1f5f9}
+.pl-copy-menu small{display:block;color:#64748b;font-size:11px;font-weight:500}
+.pl-jpg-series{border:1px solid #cbd5e1;background:#fff;border-radius:7px;padding:3px 9px;font-size:11px;font-weight:800;color:#0b3765;cursor:pointer}
+.pl-jpg-series:disabled{opacity:.6;cursor:wait}
+@media(max-width:720px){
+  .pl-top{grid-template-columns:1fr;gap:10px}
+  .pl-cats{grid-template-columns:1fr 1fr;gap:8px}
+  .pl-cats .price-tab{flex-direction:row;justify-content:flex-start;gap:10px;padding:8px;font-size:14px;min-height:0;white-space:nowrap}
+  .pl-cats .price-tab.active{padding:7px}
+  .pl-cat-img,.pl-cat-icon{width:52px;flex:0 0 52px;font-size:24px}
+  .pl-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:0;border:0;background:transparent}
+  .pl-sum.single{grid-template-columns:1fr}
+  .pl-sum-row,.pl-sum-row+.pl-sum-row{flex-direction:column;gap:0;padding:6px 4px;border:1px solid #e2e8f0;border-radius:10px;background:#fff;text-align:center}
+  .pl-sum-ic{display:none}
+  .pl-sum-n{order:-1;font-size:16px}.pl-sum-n small{display:none}
+  .pl-sum-row.up .pl-sum-n::before{content:"▲"}.pl-sum-row.down .pl-sum-n::before{content:"▼"}.pl-sum-row.new .pl-sum-n::before{content:"★"}
+  .pl-sum-t{font-size:11px;color:#475569}
+  .pl-sum-full{display:none}.pl-sum-short{display:inline}
+  .pl-sum-row.sel .pl-sum-t::after{content:""}
+  .pl-sum-row.sel{box-shadow:inset 0 0 0 2px #0b3765}.pl-sum-row.sel.up{box-shadow:inset 0 0 0 2px #c81e1e}
+  .pl-toolbar{gap:8px}
+  .pl-copy{order:-1;width:100%}
+  .pl-copy .price-btn.copy{flex:1;min-height:44px;font-size:13px}
+  .pl-copy .price-btn.copy.pl-copy-caret{flex:0 0 auto;width:auto}
+  .pl-toolbar .pl-mode{flex:1}
+}
 </style>
 {% endblock %}
 
 {% block body %}
 <div class="pricelist-head">
-  <h1>Pricelist</h1>
+  <div><h1>Pricelist</h1><span class="pl-updated" id="priceUpdated"></span></div>
   {% if session.get('role') == 'admin' %}
   <div class="price-header-actions">
     <button type="button" class="price-btn price-header-upload" id="priceAdminUploadToggle" aria-controls="priceAdminUpload" aria-expanded="false">Admin Upload <span aria-hidden="true">▾</span></button>
@@ -254,25 +315,29 @@ body.price-customer .price-table.pl2 th.c-cap{width:55%}
 </details>
 {% endif %}
 
-<div class="price-tabs-bar">
-  <div class="price-tabs" id="priceTabs">
-    {% for key,label in category_labels.items() %}<button type="button" class="price-tab {% if loop.first %}active{% endif %}" data-category="{{ key }}">{{ label }}</button>{% endfor %}
+{% set card_labels = {'iphone':'iPhone','mac':'MacBook','ipad':'iPad','acc':'ACC'} %}
+{% set card_icons = {'iphone':'📱','mac':'💻','ipad':'📲','acc':'⌚'} %}
+<div class="pl-top">
+  <div class="pl-cats" id="priceTabs" role="group" aria-label="Kategori">
+    {% for key,label in category_labels.items() %}<button type="button" class="price-tab {% if loop.first %}active{% endif %}" data-category="{{ key }}" data-label="{{ card_labels.get(key, label) }}" data-img="{{ url_for('static', filename='img/series/' ~ key ~ '.webp') }}"><img class="pl-cat-img" src="{{ url_for('static', filename='img/series/' ~ key ~ '.webp') }}" alt="" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="pl-cat-icon" aria-hidden="true" hidden>{{ card_icons.get(key, '🏷') }}</span><span>{{ card_labels.get(key, label) }}</span></button>{% endfor %}
   </div>
-  <div class="price-tab-actions">
-    <div class="pl-mode" role="group" aria-label="Mode tampilan">
-      <button type="button" data-mode="dealer" class="active">Dealer</button><button type="button" data-mode="customer">Customer</button>
-    </div>
-    <button type="button" class="price-btn copy" id="priceCopy">Copy untuk WhatsApp</button>
-  </div>
+  <div class="pl-sum" id="priceFilters" aria-label="Filter cepat"></div>
 </div>
-
-<div class="pl-cards" id="priceMeta" aria-live="polite"></div>
 <script id="pricelistMeta" type="application/json">{{ category_meta|tojson }}</script>
 
 <div class="pl-toolbar">
   <div class="pl-search"><input type="search" id="priceSearch" placeholder="Cari model, mis. 17 Pro 256" aria-label="Cari model"></div>
-  <div class="pl-filters" id="priceFilters"></div>
   <span class="price-count" id="priceCount"></span>
+  <div class="pl-mode" role="group" aria-label="Mode tampilan">
+    <button type="button" data-mode="dealer" class="active">Dealer</button><button type="button" data-mode="customer">Customer</button>
+  </div>
+  <div class="pl-copy">
+    <button type="button" class="price-btn copy" id="priceCopy">Copy untuk WhatsApp</button><button type="button" class="price-btn copy pl-copy-caret" id="priceCopyMenuButton" aria-haspopup="true" aria-expanded="false" aria-controls="priceCopyMenu" aria-label="Pilihan copy">▾</button>
+    <div class="pl-copy-menu" id="priceCopyMenu" hidden>
+      <button type="button" data-copy="category">Kategori ini<small id="priceCopyMenuHint">ikut filter yang aktif</small></button>
+      <button type="button" data-copy="all">Semua kategori<small>iPhone, MacBook, iPad, ACC</small></button>
+    </div>
+  </div>
 </div>
 <div class="pl-series" id="priceSeries"></div>
 
@@ -324,7 +389,7 @@ body.price-customer .price-table.pl2 th.c-cap{width:55%}
   function esc(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));}
   let meta={};
   try{meta=JSON.parse(document.getElementById('pricelistMeta').textContent||'{}');}catch(error){}
-  const metaNode=document.getElementById('priceMeta');
+  const updatedNode=document.getElementById('priceUpdated');
   const firstHead=document.getElementById('priceFirstHead');
   const searchInput=document.getElementById('priceSearch');
   const filterNode=document.getElementById('priceFilters');
@@ -442,35 +507,28 @@ body.price-customer .price-table.pl2 th.c-cap{width:55%}
   function visibleRows(){return normalFirst(filteredRows());}
 
   function renderMeta(){
-    const rows=data[active]||[];
     const info=meta[active]||{};
-    const periods=new Map();
-    rows.forEach(r=>{const k=periodKey(r.period);if(!periods.has(k))periods.set(k,{period:isNormalPrice(r.period)?NORMAL_PRICE:String(r.period||'').trim(),count:0});periods.get(k).count++;});
-    const cards=[...periods.values()].map(p=>Object.assign(p,{st:periodStatus(p.period)})).sort((a,b)=>a.st.order-b.st.order).map(p=>{
-      const title={active:'Promo aktif',today:'Berakhir hari ini',expired:'Sudah berakhir',upcoming:'Belum mulai',normal:'Harga normal',unknown:'Periode'}[p.st.key];
-      return '<div class="pl-card '+p.st.key+'"><div class="pl-card-label">'+title+'</div><div class="pl-card-value">'+esc(p.st.key==='normal'?'Belum ada promo':p.period)+' <small>· '+p.count+' SKU</small></div></div>';
-    });
-    const dirs={up:0,down:0,new:0};
-    rows.forEach(r=>{const d=changeDir(r);if(d)dirs[d]++;});
-    if(rows.length&&mode==='customer'){
-      if(info.updated)cards.push('<div class="pl-card"><div class="pl-card-label">Diupdate</div><div class="pl-card-value">'+esc(info.updated)+'</div></div>');
-    }else if(rows.length){
-      const bits=[];
-      if(dirs.up)bits.push('<b class="up">'+dirs.up+' naik</b>');
-      if(dirs.down)bits.push('<b class="down">'+dirs.down+' turun</b>');
-      if(dirs.new)bits.push('<b class="new">'+dirs.new+' baru</b>');
-      cards.push('<div class="pl-card"><div class="pl-card-label">'+(info.updated?'Diupdate '+esc(info.updated):'Dibanding periode lalu')+'</div><div class="pl-card-value">'+(bits.join(' · ')||'<small>Tidak ada perubahan</small>')+'</div></div>');
-    }
-    metaNode.innerHTML=cards.join('');
-    metaNode.hidden=!cards.length;
+    updatedNode.textContent=info.updated?'Terakhir update: '+info.updated:'';
   }
+  // Panel kanan: ringkasan sekaligus filter (klik = filter, klik lagi = lepas).
+  const SUMMARY=[
+    ['up','▲','Harga Naik','Naik'],
+    ['down','▼','Harga Turun','Turun'],
+    ['new','★','Produk Baru','Baru'],
+    ['active','🏷','Promo Aktif','Promo']
+  ];
   function renderFilters(){
     const rows=data[active]||[];
-    filterNode.innerHTML=FILTERS.map(f=>{
+    const items=SUMMARY.filter(s=>mode!=='customer'||s[0]==='active');
+    filterNode.classList.toggle('single',items.length===1);
+    filterNode.innerHTML=items.map(s=>{
+      const f=FILTERS.find(x=>x[0]===s[0]);
       const n=rows.filter(f[2]).length;
-      if(f[0]!=='all'&&!n&&statusFilter!==f[0])return '';
-      if(mode==='customer'&&['up','down','new'].includes(f[0])&&statusFilter!==f[0])return '';
-      return '<button type="button" class="pl-chip'+(statusFilter===f[0]?' active':'')+'" data-filter="'+f[0]+'">'+f[1]+(f[0]==='all'?'':' <small>'+n+'</small>')+'</button>';
+      const sel=statusFilter===s[0];
+      return '<button type="button" class="pl-sum-row '+s[0]+(sel?' sel':'')+(n?'':' zero')+'" data-filter="'+s[0]+'" aria-pressed="'+sel+'">'+
+        '<span class="pl-sum-ic" aria-hidden="true">'+s[1]+'</span>'+
+        '<span class="pl-sum-t"><span class="pl-sum-full">'+s[2]+'</span><span class="pl-sum-short">'+s[3]+'</span></span>'+
+        '<span class="pl-sum-n">'+n+' <small>Produk</small></span></button>';
     }).join('');
     const groups=buildGroups(rows).filter(g=>g.series);
     seriesNode.innerHTML=active==='iphone'&&groups.length>1?'<button type="button" class="pl-chip'+(!seriesFilter?' active':'')+'" data-series="">Semua seri</button>'+groups.map(g=>'<button type="button" class="pl-chip'+(seriesFilter===g.key?' active':'')+'" data-series="'+esc(g.key)+'">'+esc(g.series.replace(/^iPhone\s+/i,''))+'</button>').join(''):'';
@@ -487,6 +545,8 @@ body.price-customer .price-table.pl2 th.c-cap{width:55%}
     const rows=filteredRows();
     count.textContent=rows.length===all.length?all.length+' produk':rows.length+' dari '+all.length+' produk';
     document.getElementById('priceCopy').textContent=rows.length===all.length?'Copy untuk WhatsApp':'Copy '+rows.length+' produk';
+    const copyHint=document.getElementById('priceCopyMenuHint');
+    if(copyHint)copyHint.textContent=({iphone:'iPhone',mac:'MacBook',ipad:'iPad',acc:'ACC'}[active]||active)+' · ikut filter yang aktif';
     if(!rows.length){firstHead.textContent='Kapasitas';body.innerHTML='<tr><td colspan="'+cols()+'" class="price-empty">'+(all.length?'Tidak ada produk yang cocok dengan filter.':'Belum ada pricelist untuk kategori ini.')+'</td></tr>';groupsShown=[];return;}
     const groups=buildGroups(rows);groupsShown=groups;
     firstHead.textContent=groups.every(g=>g.series)?'Kapasitas':(groups.some(g=>g.series)?'Kapasitas / Model':'Model');
@@ -494,7 +554,7 @@ body.price-customer .price-table.pl2 th.c-cap{width:55%}
       let html='';
       if(g.series){
         const badge=g.mixed?'':(g.allNormal?'<span class="price-normal-badge">'+NORMAL_PRICE+'</span>':(g.period?periodBadge(g.period):''));
-        html='<tr class="price-group"><td colspan="'+cols()+'"><div class="price-group-head"><span class="price-group-name">'+esc(g.series)+'</span><span class="pl-group-right">'+badge+'<button type="button" class="pl-copy-series" data-group="'+i+'" aria-label="Copy '+esc(g.series)+' untuk WhatsApp">Copy</button></span></div></td></tr>';
+        html='<tr class="price-group"><td colspan="'+cols()+'"><div class="price-group-head"><span class="price-group-name">'+esc(g.series)+'</span><span class="pl-group-right">'+badge+'<button type="button" class="pl-copy-series" data-group="'+i+'" aria-label="Copy '+esc(g.series)+' untuk WhatsApp">Copy</button><button type="button" class="pl-jpg-series" data-group="'+i+'" aria-label="Kirim '+esc(g.series)+' sebagai JPG">JPG</button></span></div></td></tr>';
       }
       return html+g.items.map(x=>rowHtml(x.row,x.parts,!g.series||g.mixed)).join('');
     }).join('');
@@ -532,8 +592,147 @@ body.price-customer .price-table.pl2 th.c-cap{width:55%}
     copyText(button,text,'Copy');
   });
 
+  // ---------- Dropdown Copy: kategori ini / semua kategori ----------
+  const CAT_NAME={iphone:'iPhone',mac:'MacBook',ipad:'iPad',acc:'ACC'};
+  const copyMain=document.getElementById('priceCopy');
+  const copyMenu=document.getElementById('priceCopyMenu');
+  const copyMenuButton=document.getElementById('priceCopyMenuButton');
+  const copyMenuHint=document.getElementById('priceCopyMenuHint');
+  function setCopyMenu(open){copyMenu.hidden=!open;copyMenuButton.setAttribute('aria-expanded',String(open));}
+  copyMenuButton.addEventListener('click',e=>{e.stopPropagation();setCopyMenu(copyMenu.hidden);});
+  document.addEventListener('click',e=>{if(!copyMenu.hidden&&!e.target.closest('.pl-copy'))setCopyMenu(false);});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')setCopyMenu(false);});
+  copyMenu.addEventListener('click',e=>{
+    const b=e.target.closest('[data-copy]');if(!b)return;
+    setCopyMenu(false);
+    if(b.dataset.copy==='category'){copyMain.click();return;}
+    const labels={iphone:'IPHONE',mac:'MAC/MACBOOK',ipad:'IPAD',acc:'ACC'};
+    const blocks=Object.keys(data).filter(k=>(data[k]||[]).length).map(k=>['*PRICELIST APPLE - '+(labels[k]||k.toUpperCase())+'*',...normalFirst(data[k]).map(r=>copyLine(r,r.model,true))].join('\n'));
+    if(!blocks.length){alert('Belum ada pricelist untuk disalin.');return;}
+    copyText(copyMain,blocks.join('\n\n'),copyMain.textContent);
+  });
+
+  // ---------- JPG per seri (digambar di canvas, bukan screenshot halaman) ----------
+  const JPG_FONT='-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif';
+  const BADGE_COLORS={active:['#e3f1e8','#1f6b40'],today:['#fde7b0','#8a4b00'],expired:['#fde2e4','#b42318'],upcoming:['#e0ecff','#1d4ed8'],normal:['#fde7b0','#8a4b00'],unknown:['#eef2f7','#475569']};
+  function categoryImage(cat){const t=document.querySelector('.price-tab[data-category="'+cat+'"]');return t?t.dataset.img:'';}
+  function loadImage(src){return new Promise(resolve=>{if(!src)return resolve(null);const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>resolve(null);im.src=src;});}
+  function roundRect(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+  function fitFont(ctx,text,weight,size,maxWidth){let s=size;for(;s>18;s-=2){ctx.font=weight+' '+s+'px '+JPG_FONT;if(ctx.measureText(text).width<=maxWidth)break;}ctx.font=weight+' '+s+'px '+JPG_FONT;return s;}
+  function periodLabel(period){
+    if(isNormalPrice(period))return NORMAL_PRICE;
+    const st=periodStatus(period);
+    return 'Promo '+String(period||'').trim()+(st.key!=='active'&&st.label?' · '+st.label:'');
+  }
+  async function seriesCanvas(g){
+    const dealer=mode==='dealer';
+    const W=1080,P=56,PHOTO=180,HEAD=PHOTO,TH=60,FOOT=78;
+    const mixed=!g.period;
+    const ROW=mixed?96:78;
+    const H=P+HEAD+32+TH+g.items.length*ROW+FOOT;
+    const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
+    const ctx=canvas.getContext('2d');
+    ctx.fillStyle='#f8fafc';ctx.fillRect(0,0,W,H);
+    ctx.textBaseline='middle';
+    // Kepala: foto kategori + nama seri + badge periode
+    const img=await loadImage(categoryImage(active));
+    let x=P;
+    if(img){
+      ctx.save();roundRect(ctx,P,P,PHOTO,PHOTO,24);ctx.clip();
+      ctx.fillStyle='#fff';ctx.fillRect(P,P,PHOTO,PHOTO);
+      const s=Math.min(PHOTO/img.width,PHOTO/img.height),iw=img.width*s,ih=img.height*s;
+      ctx.drawImage(img,P+(PHOTO-iw)/2,P+(PHOTO-ih)/2,iw,ih);
+      ctx.restore();
+      ctx.strokeStyle='#e2e8f0';ctx.lineWidth=2;roundRect(ctx,P,P,PHOTO,PHOTO,24);ctx.stroke();
+      x=P+PHOTO+34;
+    }
+    const textWidth=W-P-x;
+    ctx.fillStyle='#64748b';ctx.font='700 26px '+JPG_FONT;ctx.textAlign='left';
+    ctx.fillText('Pricelist '+(CAT_NAME[active]||''),x,P+30);
+    fitFont(ctx,g.series||'','800',56,textWidth);ctx.fillStyle='#0b2545';
+    ctx.fillText(g.series||'',x,P+88);
+    if(!mixed){
+      const st=g.allNormal?{key:'normal'}:periodStatus(g.period);
+      const text=g.allNormal?NORMAL_PRICE:periodLabel(g.period);
+      const colors=BADGE_COLORS[st.key]||BADGE_COLORS.unknown;
+      fitFont(ctx,text,'800',26,textWidth-40);
+      const bw=Math.min(textWidth,ctx.measureText(text).width+40);
+      ctx.fillStyle=colors[0];roundRect(ctx,x,P+128,bw,50,25);ctx.fill();
+      ctx.fillStyle=colors[1];ctx.fillText(text,x+20,P+154);
+    }
+    // Tabel
+    const top=P+HEAD+32,tableH=TH+g.items.length*ROW,left=P,right=W-P;
+    ctx.save();roundRect(ctx,left,top,right-left,tableH,20);ctx.clip();
+    ctx.fillStyle='#0b3765';ctx.fillRect(left,top,right-left,TH);
+    const cols=dealer?[['Kapasitas',left+30,'left'],['STP',right-330,'right'],['SRP',right-30,'right']]:[['Kapasitas',left+30,'left'],['SRP',right-30,'right']];
+    ctx.font='800 22px '+JPG_FONT;ctx.fillStyle='#fff';
+    cols.forEach(c=>{ctx.textAlign=c[2];ctx.fillText(c[0].toUpperCase(),c[1],top+TH/2);});
+    g.items.forEach((item,i)=>{
+      const y=top+TH+i*ROW,row=item.row;
+      ctx.fillStyle=i%2?'#f1f5f9':'#ffffff';ctx.fillRect(left,y,right-left,ROW);
+      const name=item.parts?item.parts.capacity:row.model;
+      ctx.textAlign='left';ctx.fillStyle='#0f172a';
+      fitFont(ctx,name,'700',32,dealer?right-left-420:right-left-360);
+      ctx.fillText(name,left+30,mixed?y+ROW/2-14:y+ROW/2);
+      if(mixed){ctx.font='600 20px '+JPG_FONT;ctx.fillStyle='#64748b';ctx.fillText(periodLabel(row.period),left+30,y+ROW/2+22);}
+      ctx.textAlign='right';
+      if(dealer){ctx.font='600 32px '+JPG_FONT;ctx.fillStyle='#334155';ctx.fillText(num(row.stp_promo),right-330,y+ROW/2);}
+      ctx.font='800 32px '+JPG_FONT;ctx.fillStyle='#0b2545';ctx.fillText(num(row.srp_promo),right-30,y+ROW/2);
+    });
+    ctx.restore();
+    ctx.strokeStyle='#dbe3ed';ctx.lineWidth=2;roundRect(ctx,left,top,right-left,tableH,20);ctx.stroke();
+    // Kaki: tanggal update
+    const info=meta[active]||{};
+    ctx.font='600 22px '+JPG_FONT;ctx.fillStyle='#64748b';
+    ctx.textAlign='left';ctx.fillText(info.updated?'Update: '+info.updated:'Update: '+new Date().toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'}),left,top+tableH+FOOT/2+4);
+    ctx.textAlign='right';ctx.fillText('Harga dalam Rupiah',right,top+tableH+FOOT/2+4);
+    return canvas;
+  }
+  function canvasBlob(canvas,type,quality){return new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('gambar kosong')),type,quality));}
+  async function sendSeriesJpg(button,g){
+    const label='JPG';
+    button.disabled=true;button.textContent='…';
+    try{
+      if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+      const canvas=await seriesCanvas(g);
+      const jpg=await canvasBlob(canvas,'image/jpeg',0.92);
+      const name=('Pricelist '+(g.series||'Apple')+(mode==='customer'?' Customer':'')).replace(/[^A-Za-z0-9]+/g,'-').replace(/^-+|-+$/g,'')+'.jpg';
+      const file=new File([jpg],name,{type:'image/jpeg'});
+      const touch=window.matchMedia&&window.matchMedia('(pointer:coarse)').matches;
+      if(touch&&navigator.canShare&&navigator.canShare({files:[file]})){
+        try{await navigator.share({files:[file]});button.textContent='Terkirim';}
+        catch(error){if(error&&error.name==='AbortError'){button.textContent=label;return;}throw error;}
+      }else{
+        let copied=false;
+        try{
+          if(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write){
+            const png=await canvasBlob(canvas,'image/png');
+            await navigator.clipboard.write([new ClipboardItem({'image/png':png})]);
+            copied=true;
+          }
+        }catch(error){ /* clipboard gambar tidak didukung: cukup unduh */ }
+        const link=document.createElement('a');
+        link.href=URL.createObjectURL(jpg);link.download=name;
+        document.body.appendChild(link);link.click();
+        setTimeout(()=>{URL.revokeObjectURL(link.href);link.remove();},1500);
+        button.textContent=copied?'Tersalin':'Terunduh';
+      }
+    }catch(error){
+      alert('Gambar gagal dibuat: '+((error&&error.message)||error));
+      button.textContent=label;
+    }finally{
+      button.disabled=false;
+      setTimeout(()=>{button.textContent=label;},1800);
+    }
+  }
+  body.addEventListener('click',function(event){
+    const button=event.target.closest('.pl-jpg-series');if(!button)return;
+    const g=groupsShown[Number(button.dataset.group)];if(!g)return;
+    sendSeriesJpg(button,g);
+  });
+
   tabs.forEach(tab=>tab.addEventListener('click',function(){active=tab.dataset.category;seriesFilter='';statusFilter='all';tabs.forEach(x=>x.classList.toggle('active',x===tab));render();}));
-  filterNode.addEventListener('click',e=>{const b=e.target.closest('[data-filter]');if(!b)return;statusFilter=b.dataset.filter;render();});
+  filterNode.addEventListener('click',e=>{const b=e.target.closest('[data-filter]');if(!b)return;statusFilter=statusFilter===b.dataset.filter?'all':b.dataset.filter;render();});
   seriesNode.addEventListener('click',e=>{const b=e.target.closest('[data-series]');if(!b)return;seriesFilter=b.dataset.series;render();});
   searchInput.addEventListener('input',()=>{query=searchInput.value.trim();render();});
   document.querySelectorAll('.pl-mode button').forEach(b=>b.addEventListener('click',()=>{
