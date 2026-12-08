@@ -167,6 +167,10 @@ body{background:#fff}
 .ppg-filter-panel,.ppg-admin-panel{border-radius:16px;border-color:#E4E4E7}
 .ppg-admin-item summary{color:#0A0A0A;border:0;background:transparent;border-radius:0;padding:4px 0;white-space:normal}
 .program-dialog{border-radius:18px;border-color:#E4E4E7}.program-detail-metrics div{background:#F4F4F5;border-radius:12px}
+.program-upload{margin:0 0 16px;padding:12px;border-radius:14px;background:#F4F4F5}
+.program-upload-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.program-upload-head h3{margin:0!important}
+.program-upload-form{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0 6px}
+.program-upload-form input[type=file]{flex:1;min-width:0;padding:7px;border:1px solid #E4E4E7;border-radius:10px;background:#fff;font:inherit;font-size:12px}
 .loyalty-fix{margin-top:10px;padding:12px;border:1px dashed #FCA5A5;border-radius:12px;background:#FFFBFB}
 .loyalty-fix-title{font-size:12px;font-weight:800;color:#B91C1C}
 .loyalty-fix-delete{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px}
@@ -284,6 +288,15 @@ body{background:#fff}
     <div class="ppg-tools">
     {% if session.get('role') == 'admin' and active_tab == 'loyalty' %}
     <details class="ppg-admin" {% if request.args.get('manage') == '1' %}open{% endif %}><summary>Kelola Program</summary><div class="ppg-admin-panel">
+      <div class="program-upload">
+        <div class="program-upload-head"><h3>Tambah via Excel</h3><a class="ppg-reset" href="{{ url_for('program_loyalty_template') }}">⬇ Download template</a></div>
+        <form method="post" action="{{ url_for('program_loyalty_upload') }}" enctype="multipart/form-data" class="program-upload-form">
+          <input type="hidden" name="month" value="{{ month }}"><input type="hidden" name="loyalty_year" value="{{ loyalty_year }}"><input type="hidden" name="loyalty_quarter" value="{{ loyalty_quarter }}"><input type="hidden" name="depo_filter" value="{{ depo_filter }}"><input type="hidden" name="salesman_filter" value="{{ salesman_filter }}">
+          <input type="file" name="file" accept=".xlsx,.xlsm" required>
+          <button class="btn" type="submit">Upload</button>
+        </form>
+        <p class="loyalty-member-note">Kolom: BP Code, Program, Valid From, Valid Until, Active. BP baru → peserta baru; BP yang sudah ada → periode baru. Bila ada baris salah, tidak ada yang disimpan.</p>
+      </div>
       <h3>Tambah peserta Program Loyalty</h3>
       <form method="post" action="{{ url_for('manage_program') }}" class="ppg-admin-form loyalty-admin-form">
         <input type="hidden" name="action" value="create"><input type="hidden" name="month" value="{{ month }}"><input type="hidden" name="loyalty_year" value="{{ loyalty_year }}"><input type="hidden" name="loyalty_quarter" value="{{ loyalty_quarter }}"><input type="hidden" name="depo_filter" value="{{ depo_filter }}"><input type="hidden" name="salesman_filter" value="{{ salesman_filter }}">
@@ -358,6 +371,15 @@ body{background:#fff}
     <div class="ppg-tools">
       {% if session.get('role') == 'admin' and active_tab == 'ppg-paa' %}
       <details class="ppg-admin"><summary>Kelola Program</summary><div class="ppg-admin-panel">
+        <div class="program-upload">
+          <div class="program-upload-head"><h3>Tambah via Excel</h3><a class="ppg-reset" href="{{ url_for('program_ppg_paa_template') }}">⬇ Download template</a></div>
+          <form method="post" action="{{ url_for('program_ppg_paa_upload') }}" enctype="multipart/form-data" class="program-upload-form">
+            <input type="hidden" name="ppg_year" value="{{ ppg_year }}"><input type="hidden" name="ppg_quarter" value="{{ ppg_quarter }}"><input type="hidden" name="ppg_depo" value="{{ ppg_depo }}"><input type="hidden" name="month" value="{{ month }}"><input type="hidden" name="depo_filter" value="{{ depo_filter }}"><input type="hidden" name="salesman_filter" value="{{ salesman_filter }}">
+            <input type="file" name="file" accept=".xlsx,.xlsm" required>
+            <button class="btn" type="submit">Upload</button>
+          </form>
+          <p class="ppg-lookup-note">Kolom: BP Code, BP Billing tambahan, Dealer, Depo, Program, Target / Bulan, Valid From, Valid Until, Active. Dealer &amp; Depo boleh kosong (diambil dari master). BP yang sudah ada → datanya diperbarui. Bila ada baris salah, tidak ada yang disimpan.</p>
+        </div>
         <h3>Tambah peserta Program PPG</h3>
         <form method="post" action="{{ url_for('manage_program_ppg_paa') }}" class="ppg-admin-form">
           <input type="hidden" name="action" value="create"><input type="hidden" name="ppg_year" value="{{ ppg_year }}"><input type="hidden" name="ppg_quarter" value="{{ ppg_quarter }}"><input type="hidden" name="ppg_depo" value="{{ ppg_depo }}"><input type="hidden" name="month" value="{{ month }}"><input type="hidden" name="depo_filter" value="{{ depo_filter }}"><input type="hidden" name="salesman_filter" value="{{ salesman_filter }}">

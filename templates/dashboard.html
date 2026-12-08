@@ -1463,7 +1463,7 @@ data-focus="{{ focus }}" data-bp="" data-dealer="{{ dealer }}" data-salesman="{{
       {{ rd_growth(mtd_growth.sales) }}
       {% if rd_has_target and ps.gap_vs_timegone is not none %}<span class="rd-chip {{ 'bad' if ps.gap_vs_timegone < 0 else 'ok' }}">{{ '+' if ps.gap_vs_timegone >= 0 else '' }}{{ ps.gap_vs_timegone|rupiah_short }} vs Time Gone</span>{% endif %}
     </div>
-    <div class="rd-sub">{% if mtd_growth.sales is not none %}{{ previous_mtd.sales|rupiah_short }} bulan lalu · {% endif %}{% if rd_has_target %}target {{ cards.sales_target|rupiah_short }} · <b class="rd-ach-pct">{{ cards.sales_pct|percent_id }}%</b>{% else %}target belum ada{% endif %}</div>
+    <div class="rd-sub">{% if rd_has_target %}target {{ cards.sales_target|rupiah_short }} · <b class="rd-ach-pct">{{ cards.sales_pct|percent_id }}%</b>{% else %}target belum ada{% endif %}</div>
 
     {#- Grafik Device kumulatif per tanggal: garis = bulan ini, putus-putus = bulan lalu (tanggal sama) -#}
     {% if achievement_trend and achievement_trend.current %}
@@ -1491,7 +1491,7 @@ data-focus="{{ focus }}" data-bp="" data-dealer="{{ dealer }}" data-salesman="{{
       </svg>
       <div class="rd-days">{% set step = 1 if n <= 10 else (2 if n <= 20 else 5) %}{% for d in tr.days %}{% if loop.first or loop.last or (d % step == 0 and n - d >= step) %}<span style="left:{{ ((loop.index0 * 100 / (n - 1)) if n > 1 else 100)|round(2) }}%">{{ d }}{% if loop.first or loop.last %} {{ tr.month_label }}{% endif %}</span>{% endif %}{% endfor %}</div>
     </div>
-    <div class="rd-note">Grafik = Achievement MTD per tanggal{% if tr.has_previous %} · garis putus-putus = Achievement bulan lalu (tanggal sama){% endif %}</div>
+    <div class="rd-note">Grafik = Achievement MTD{% if tr.has_previous %} vs bulan lalu{% endif %}</div>
     {% endif %}
 
     <div class="rd-tiles rd-tiles-3">

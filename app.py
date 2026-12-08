@@ -1483,6 +1483,11 @@ def initialize_database_schema():
             'ALTER TABLE billing ADD COLUMN cust_location VARCHAR(120)'
         ))
         db.session.commit()
+    # Cross Brand: simpan juga nilai Inc PPN dari file. Data lama tetap (kolom NULL = estimasi x 1,11).
+    cross_brand_columns = {c['name'] for c in inspect(db.engine).get_columns('cross_brand_sales')}
+    if 'amount_with_tax' not in cross_brand_columns:
+        db.session.execute(text('ALTER TABLE cross_brand_sales ADD COLUMN amount_with_tax FLOAT'))
+        db.session.commit()
     # Kolom nomor dokumen untuk menu Asisten. Data lama tetap utuh (kolom kosong).
     for column, ddl in (('so_number', 'VARCHAR(40)'), ('billing_document', 'VARCHAR(40)'),
                         ('po_customer', 'VARCHAR(80)'), ('delivery_no', 'VARCHAR(40)'),
@@ -4887,6 +4892,449 @@ def loyalty_bp_metadata(bp, as_of):
     return None
 
 
+def loyalty_apply_change(group, bp, category, valid_from, valid_until, active):
+    """Tambah peserta (group None) atau periode baru (group ada) Program Loyalty.
+    Validasi sama untuk form manual dan upload Excel. Tidak commit; return (group, None) atau (None, pesan error)."""
+    if category not in LOYALTY_TARGETS:
+        return None, 'Program/Category Loyalty tidak valid.'
+    if (valid_from.day != 1 or (valid_until and
+            (valid_until < valid_from or
+             valid_until != month_range(valid_until.strftime('%Y-%m'))[1]))):
+        return None, 'Valid From harus tanggal 1 dan Valid Until harus akhir bulan.'
+    if group is None:
+        if not re.fullmatch(r'\d{1,20}', bp or ''):
+            return None, 'BP Code tidak valid.'
+        existing_member = ProgramGroupMember.query.filter_by(bp=bp).first()
+        if existing_member:
+            return None, (f'BP sudah menjadi anggota {existing_member.group.display_name}; '
+                          'edit group tersebut agar achievement tidak ganda.')
+        meta = loyalty_bp_metadata(bp, valid_from)
+        if not meta or not all(meta.get(key) for key in ('dealer', 'depo', 'salesman')):
+            return None, 'BP belum memiliki Dealer, Depo, dan PIC yang jelas di Monthly Target/assignment pada Valid From.'
+        dealer_key = program_name_key(meta['dealer'])
+        related_group = next((other for other in ProgramGroup.query.all()
+                              if dealer_key == program_name_key(other.display_name)
+                              or any(dealer_key == program_name_key(member.dealer_name)
+                                     for member in other.members)), None)
+        if related_group:
+            return None, f'Dealer sudah terkait dengan {related_group.display_name}; periksa group BP sebelum membuat peserta baru.'
+        group = ProgramGroup(display_name=meta['dealer'], representative_bp=bp,
+                             display_depo=meta['depo'], pic_salesman=meta['salesman'],
+                             category=category, active=active, seed_attempted=True)
+        group.members.append(ProgramGroupMember(bp=bp, dealer_name=meta['dealer'],
+                                                depo=meta['depo'], salesman=meta['salesman']))
+        db.session.add(group)
+        db.session.flush()
+    else:
+        periods = ProgramGroupPeriod.query.filter_by(group_id=group.id).order_by(
+            ProgramGroupPeriod.valid_from).all()
+        if any(p.valid_from == valid_from for p in periods):
+            return None, 'Periode dengan Valid From tersebut sudah ada; histori tidak ditimpa.'
+        previous = next((p for p in reversed(periods) if p.valid_from < valid_from), None)
+        following = next((p for p in periods if p.valid_from > valid_from), None)
+        if following and (valid_until is None or valid_until >= following.valid_from):
+            return None, 'Periode baru bertumpuk dengan perubahan Program yang sudah terjadwal.'
+        if previous and (previous.valid_until is None or previous.valid_until >= valid_from):
+            if previous.valid_until and valid_until and valid_until < previous.valid_until:
+                return None, 'Periode baru tidak boleh memotong sebagian periode lama.'
+            previous.valid_until = valid_from - dt.timedelta(days=1)
+        if not following:
+            group.category = category
+            group.active = active
+    db.session.add(ProgramGroupPeriod(
+        group_id=group.id, category=category, valid_from=valid_from,
+        valid_until=valid_until, active=active,
+    ))
+    db.session.flush()
+    return group, None
+
+
+def ppg_bp_master(bp):
+    """Dealer & pilihan depo untuk BP Program PPG (dipakai lookup form dan upload Excel)."""
+    latest = MonthlyTarget.query.filter_by(bp=bp).order_by(MonthlyTarget.month.desc()).first()
+    known_depos = (db.session.query(MonthlyTarget.depo).filter_by(bp=bp).distinct().all()
+                   + db.session.query(DealerAssignment.depo).filter_by(bp=bp).distinct().all())
+    depo_options = sorted({normalize_text(depo) for (depo,) in known_depos if normalize_text(depo)})
+    if latest:
+        dealer_name = normalize_text(latest.dealer)
+        source = f'Monthly Target {latest.month}'
+    else:
+        billing = Billing.query.filter_by(sold_to_code=bp).order_by(Billing.billing_date.desc()).first()
+        dealer_name = normalize_text(billing.sold_to_name) if billing else ''
+        source = 'Billing terbaru' if billing else ''
+    return dealer_name, depo_options, source
+
+
+def ppg_apply_change(participant, bp, aliases, dealer_name, depo, program_type, monthly_target,
+                     valid_from, valid_until, active):
+    """Tambah (participant None) atau perbarui peserta Program PPG. Tidak commit.
+    Return (participant, None) atau (None, pesan error)."""
+    if (not re.fullmatch(r'\d{1,20}', bp or '')
+            or any(not re.fullmatch(r'\d{1,20}', alias) for alias in aliases)
+            or bp in aliases or len(aliases) != len(set(aliases))
+            or len(','.join(aliases)) > 255 or not dealer_name or not depo
+            or program_type not in PPG_PAA_PROGRAM_TYPES
+            or not monthly_target.is_finite() or monthly_target <= 0
+            or monthly_target > Decimal('9999999999999999')
+            or (valid_until and valid_until < valid_from)):
+        return None, 'Lengkapi data peserta Program PPG dengan nilai yang valid.'
+    all_codes = set(aliases) | {bp}
+    for other in ProgramPpgPaaParticipant.query.all():
+        if participant and other.id == participant.id:
+            continue
+        if all_codes & ({other.bp_code} | set((other.billing_bp_aliases or '').split(','))):
+            return None, 'BP sudah terdaftar di master Program PPG.'
+    if not active:
+        today = datetime.now(STOCK_TIMEZONE).date()
+        end_date = today if today >= valid_from else valid_from - timedelta(days=1)
+        valid_until = min(valid_until, end_date) if valid_until else end_date
+    if participant is None:
+        participant = ProgramPpgPaaParticipant()
+        db.session.add(participant)
+    participant.bp_code = bp
+    participant.billing_bp_aliases = ','.join(aliases)
+    participant.dealer_name = dealer_name
+    participant.depo = depo
+    participant.program_type = program_type
+    participant.monthly_target = monthly_target
+    participant.valid_from = valid_from
+    participant.valid_until = valid_until
+    participant.active = active
+    db.session.flush()
+    return participant, None
+
+
+# ===== Upload Excel Program (Loyalty & PPG) =====
+PROGRAM_UPLOAD_MAX_ROWS = 1000
+
+
+def _program_cell_text(value):
+    if value is None:
+        return ''
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)
+    return normalize_text(str(value))
+
+
+def _program_cell_date(value):
+    """Tanggal dari sel Excel: tipe tanggal, atau teks 2026-10-01 / 01/10/2026 / 01-10-2026."""
+    if value is None or _program_cell_text(value) == '':
+        return None
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, dt.date):
+        return value
+    text_value = _program_cell_text(value)
+    for fmt in ('%Y-%m-%d', '%d/%m/%Y', '%d-%m-%Y', '%Y/%m/%d', '%d.%m.%Y'):
+        try:
+            return datetime.strptime(text_value.split(' ')[0], fmt).date()
+        except ValueError:
+            continue
+    raise ValueError(text_value)
+
+
+def _program_cell_active(value):
+    key = _program_cell_text(value).upper()
+    if key in ('', 'Y', 'YA', 'YES', 'TRUE', '1', 'AKTIF', 'ACTIVE'):
+        return True
+    if key in ('N', 'T', 'TIDAK', 'NO', 'FALSE', '0', 'NONAKTIF', 'INACTIVE'):
+        return False
+    raise ValueError(key)
+
+
+def _program_cell_money(value):
+    if isinstance(value, (int, float, Decimal)) and not isinstance(value, bool):
+        return Decimal(str(value))
+    raw = _program_cell_text(value).upper().replace('RP', '').replace(' ', '')
+    if not raw:
+        raise InvalidOperation
+    if re.fullmatch(r'\d{1,3}(\.\d{3})+(,\d+)?', raw):      # format Indonesia 5.000.000,00
+        raw = raw.replace('.', '').replace(',', '.')
+    elif re.fullmatch(r'\d{1,3}(,\d{3})+(\.\d+)?', raw):    # format 5,000,000.00
+        raw = raw.replace(',', '')
+    return Decimal(raw)
+
+
+def _program_header_key(value):
+    return re.sub(r'[^a-z0-9]', '', _program_cell_text(value).lower())
+
+
+def _read_program_upload(file_storage, columns):
+    """Baca sheet pertama file upload. columns = {key: [nama header yang diterima]}.
+    Return (rows, error). rows = list of (nomor_baris_excel, {key: nilai})."""
+    if not file_storage or not file_storage.filename:
+        return None, 'Pilih file Excel (.xlsx) terlebih dahulu.'
+    if not file_storage.filename.lower().endswith(('.xlsx', '.xlsm')):
+        return None, 'File harus berformat .xlsx (pakai template dari tombol Download template).'
+    try:
+        workbook = load_workbook(io.BytesIO(file_storage.read()), read_only=True, data_only=True)
+    except (BadZipFile, OSError, ValueError, KeyError):
+        return None, 'File Excel tidak bisa dibaca. Simpan ulang sebagai .xlsx lalu coba lagi.'
+    try:
+        sheet = workbook.worksheets[0]
+        iterator = sheet.iter_rows(values_only=True)
+        header = next(iterator, None) or ()
+        accepted = {_program_header_key(name): key for key, names in columns.items() for name in names}
+        index = {}
+        for i, cell in enumerate(header):
+            key = accepted.get(_program_header_key(cell))
+            if key and key not in index:
+                index[key] = i
+        missing = [columns[key][0] for key in columns if key not in index and not key.endswith('?')]
+        if missing:
+            return None, 'Kolom wajib tidak ditemukan di baris judul: ' + ', '.join(missing) + '.'
+        rows = []
+        for number, values in enumerate(iterator, start=2):
+            values = values or ()
+            record = {key: (values[i] if i < len(values) else None) for key, i in index.items()}
+            if all(_program_cell_text(v) == '' for v in record.values()):
+                continue
+            rows.append((number, record))
+            if len(rows) > PROGRAM_UPLOAD_MAX_ROWS:
+                return None, f'Maksimal {PROGRAM_UPLOAD_MAX_ROWS} baris per upload.'
+        if not rows:
+            return None, 'File tidak berisi baris data.'
+        return rows, None
+    finally:
+        workbook.close()
+
+
+def _program_template_response(filename, headers, example, notes, choices_title, choices):
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, PatternFill
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = 'Peserta'
+    sheet.append(headers)
+    sheet.append(example)
+    for cell in sheet[1]:
+        cell.font = Font(bold=True)
+        cell.fill = PatternFill('solid', fgColor='D9F99D')
+    for column, header in zip('ABCDEFGHIJ', headers):
+        sheet.column_dimensions[column].width = max(14, len(header) + 4)
+        if 'Valid' in header:
+            for row in range(2, 202):
+                sheet[f'{column}{row}'].number_format = 'yyyy-mm-dd'
+        if header in ('BP Code', 'BP Billing tambahan'):
+            for row in range(2, 202):
+                sheet[f'{column}{row}'].number_format = '@'
+    info = workbook.create_sheet('Petunjuk')
+    info.column_dimensions['A'].width = 28
+    info.column_dimensions['B'].width = 70
+    info.append(['Catatan', ''])
+    info['A1'].font = Font(bold=True)
+    for line in notes:
+        info.append(['', line])
+    info.append([])
+    info.append([choices_title, 'Keterangan'])
+    info[f'A{info.max_row}'].font = Font(bold=True)
+    for name, note in choices:
+        info.append([name, note])
+    buffer = io.BytesIO()
+    workbook.save(buffer)
+    buffer.seek(0)
+    return send_file(buffer, as_attachment=True, download_name=filename,
+                     mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+
+
+def _program_flash_errors(errors):
+    flash(f'Upload dibatalkan: {len(errors)} baris bermasalah, tidak ada data yang disimpan. '
+          'Perbaiki file lalu upload ulang.', 'danger')
+    for message in errors[:12]:
+        flash(message, 'danger')
+    if len(errors) > 12:
+        flash(f'…dan {len(errors) - 12} baris lain.', 'danger')
+
+
+LOYALTY_UPLOAD_COLUMNS = {
+    'bp': ['BP Code', 'BP', 'Kode BP'],
+    'category': ['Program', 'Category', 'Kategori'],
+    'valid_from': ['Valid From', 'Mulai'],
+    'valid_until?': ['Valid Until', 'Sampai'],
+    'active?': ['Active', 'Aktif', 'Status'],
+}
+
+
+@app.route('/program/loyalty/template')
+@admin_required
+def program_loyalty_template():
+    today = datetime.now(STOCK_TIMEZONE).date()
+    return _program_template_response(
+        'template-program-loyalty.xlsx',
+        ['BP Code', 'Program', 'Valid From', 'Valid Until', 'Active'],
+        ['10012345', next(iter(LOYALTY_TARGETS)), today.replace(day=1), None, 'Y'],
+        ['Satu baris = satu peserta / periode. Hapus baris contoh sebelum upload.',
+         'Dealer, Depo, dan PIC diambil otomatis dari Monthly Target pada Valid From.',
+         'Valid From wajib tanggal 1. Valid Until boleh kosong (seterusnya) atau tanggal akhir bulan.',
+         'Active: Y atau N (kosong = Y).',
+         'BP yang belum jadi peserta → ditambah. BP yang sudah jadi peserta → dibuat periode baru.',
+         'Kalau ada satu baris salah, tidak ada yang disimpan; daftar error tampil di halaman Program.'],
+        'Program', [(name, f'Target / bulan Rp {int(target):,}'.replace(',', '.'))
+                    for name, target in LOYALTY_TARGETS.items()])
+
+
+@app.route('/program/loyalty/upload', methods=['POST'])
+@admin_required
+def program_loyalty_upload():
+    return_url = url_for('program', month=request.form.get('month', ''),
+                         depo=request.form.get('depo_filter', ''),
+                         salesman=request.form.get('salesman_filter', ''),
+                         loyalty_year=request.form.get('loyalty_year', ''),
+                         loyalty_quarter=request.form.get('loyalty_quarter', ''), manage='1')
+    rows, error = _read_program_upload(request.files.get('file'), LOYALTY_UPLOAD_COLUMNS)
+    if error:
+        flash(error, 'danger')
+        return redirect(return_url)
+    errors, seen, created, periods = [], {}, 0, 0
+    for number, record in rows:
+        bp = normalize_bp(record.get('bp'))
+        category = _program_cell_text(record.get('category')).upper()
+        try:
+            valid_from = _program_cell_date(record.get('valid_from'))
+            valid_until = _program_cell_date(record.get('valid_until?'))
+        except ValueError:
+            errors.append(f'Baris {number}: format tanggal tidak dikenali (pakai 2026-10-01 atau 01/10/2026).')
+            continue
+        try:
+            active = _program_cell_active(record.get('active?'))
+        except ValueError:
+            errors.append(f'Baris {number}: kolom Active harus Y atau N.')
+            continue
+        if not valid_from:
+            errors.append(f'Baris {number}: Valid From wajib diisi.')
+            continue
+        if bp in seen:
+            errors.append(f'Baris {number}: BP {bp} dobel dengan baris {seen[bp]}.')
+            continue
+        seen[bp] = number
+        member = ProgramGroupMember.query.filter_by(bp=bp).first() if bp else None
+        _group, row_error = loyalty_apply_change(member.group if member else None, bp, category,
+                                                 valid_from, valid_until, active)
+        if row_error:
+            errors.append(f'Baris {number} (BP {bp or "-"}): {row_error}')
+        elif member:
+            periods += 1
+        else:
+            created += 1
+    if errors:
+        db.session.rollback()
+        _program_flash_errors(errors)
+        return redirect(return_url)
+    db.session.commit()
+    flash(f'Upload Program Loyalty berhasil: {created} peserta baru, {periods} periode baru disimpan.', 'success')
+    return redirect(return_url)
+
+
+PPG_UPLOAD_COLUMNS = {
+    'bp': ['BP Code', 'BP', 'Kode BP'],
+    'aliases?': ['BP Billing tambahan', 'BP Billing', 'Alias BP'],
+    'dealer?': ['Dealer', 'Nama Dealer'],
+    'depo?': ['Depo'],
+    'program': ['Program', 'Program Type', 'Jenis Program'],
+    'target': ['Target / Bulan', 'Target/Bulan', 'Target Bulan', 'Monthly Target', 'Target'],
+    'valid_from': ['Valid From', 'Mulai'],
+    'valid_until?': ['Valid Until', 'Sampai'],
+    'active?': ['Active', 'Aktif', 'Status'],
+}
+
+
+@app.route('/program/ppg-paa/template')
+@admin_required
+def program_ppg_paa_template():
+    today = datetime.now(STOCK_TIMEZONE).date()
+    return _program_template_response(
+        'template-program-ppg.xlsx',
+        ['BP Code', 'BP Billing tambahan', 'Dealer', 'Depo', 'Program', 'Target / Bulan',
+         'Valid From', 'Valid Until', 'Active'],
+        ['10012345', '', '', '', PPG_PAA_PROGRAM_TYPES[0], 100000000, today.replace(month=1, day=1), None, 'Y'],
+        ['Satu baris = satu peserta. Hapus baris contoh sebelum upload.',
+         'Dealer & Depo boleh kosong: diambil dari master. Bila BP pernah di beberapa depo, Depo wajib diisi.',
+         'BP Billing tambahan opsional, pisahkan dengan koma.',
+         'Target / Bulan diisi angka rupiah tanpa titik, mis. 100000000.',
+         'Active: Y atau N (kosong = Y). BP yang sudah jadi peserta → datanya diperbarui.',
+         'Kalau ada satu baris salah, tidak ada yang disimpan; daftar error tampil di halaman Program.'],
+        'Program', [(name, '') for name in PPG_PAA_PROGRAM_TYPES])
+
+
+@app.route('/program/ppg-paa/upload', methods=['POST'])
+@admin_required
+def program_ppg_paa_upload():
+    return_url = url_for('program', tab='ppg-paa',
+                         ppg_year=request.form.get('ppg_year', ''),
+                         ppg_quarter=request.form.get('ppg_quarter', ''),
+                         ppg_depo=request.form.get('ppg_depo', ''),
+                         month=request.form.get('month', ''),
+                         depo=request.form.get('depo_filter', ''),
+                         salesman=request.form.get('salesman_filter', ''))
+    rows, error = _read_program_upload(request.files.get('file'), PPG_UPLOAD_COLUMNS)
+    if error:
+        flash(error, 'danger')
+        return redirect(return_url)
+    program_types = {re.sub(r'\s+', ' ', name).upper(): name for name in PPG_PAA_PROGRAM_TYPES}
+    errors, seen, created, updated = [], {}, 0, 0
+    for number, record in rows:
+        bp = normalize_bp(record.get('bp'))
+        aliases = [normalize_bp(v) for v in _program_cell_text(record.get('aliases?')).split(',') if v.strip()]
+        dealer_name = _program_cell_text(record.get('dealer?'))
+        depo = _program_cell_text(record.get('depo?'))
+        program_type = program_types.get(re.sub(r'\s*\+\s*', ' + ', _program_cell_text(record.get('program')).upper()), '')
+        try:
+            monthly_target = _program_cell_money(record.get('target'))
+        except (InvalidOperation, ValueError):
+            errors.append(f'Baris {number}: Target / Bulan harus angka rupiah.')
+            continue
+        try:
+            valid_from = _program_cell_date(record.get('valid_from'))
+            valid_until = _program_cell_date(record.get('valid_until?'))
+        except ValueError:
+            errors.append(f'Baris {number}: format tanggal tidak dikenali (pakai 2026-10-01 atau 01/10/2026).')
+            continue
+        try:
+            active = _program_cell_active(record.get('active?'))
+        except ValueError:
+            errors.append(f'Baris {number}: kolom Active harus Y atau N.')
+            continue
+        if not valid_from:
+            errors.append(f'Baris {number}: Valid From wajib diisi.')
+            continue
+        if not program_type:
+            errors.append(f'Baris {number}: Program harus salah satu dari {", ".join(PPG_PAA_PROGRAM_TYPES)}.')
+            continue
+        if bp in seen:
+            errors.append(f'Baris {number}: BP {bp} dobel dengan baris {seen[bp]}.')
+            continue
+        seen[bp] = number
+        if re.fullmatch(r'\d{1,20}', bp) and (not dealer_name or not depo):
+            master_dealer, depo_options, _source = ppg_bp_master(bp)
+            dealer_name = dealer_name or master_dealer
+            if not depo:
+                if len(depo_options) == 1:
+                    depo = depo_options[0]
+                elif depo_options:
+                    errors.append(f'Baris {number} (BP {bp}): BP pernah di beberapa depo '
+                                  f'({", ".join(depo_options)}); isi kolom Depo.')
+                    continue
+            if not dealer_name or not depo:
+                errors.append(f'Baris {number} (BP {bp}): Dealer/Depo tidak ditemukan di master; isi manual di file.')
+                continue
+        participant = ProgramPpgPaaParticipant.query.filter_by(bp_code=bp).first() if bp else None
+        _saved, row_error = ppg_apply_change(participant, bp, aliases, dealer_name, depo, program_type,
+                                             monthly_target, valid_from, valid_until, active)
+        if row_error:
+            errors.append(f'Baris {number} (BP {bp or "-"}): {row_error}')
+        elif participant:
+            updated += 1
+        else:
+            created += 1
+    if errors:
+        db.session.rollback()
+        _program_flash_errors(errors)
+        return redirect(return_url)
+    db.session.commit()
+    flash(f'Upload Program PPG berhasil: {created} peserta baru, {updated} peserta diperbarui.', 'success')
+    return redirect(return_url)
+
+
 @app.route('/program/loyalty/lookup')
 @admin_required
 def program_loyalty_lookup():
@@ -4912,17 +5360,7 @@ def program_ppg_paa_lookup():
     bp = normalize_bp(request.args.get('bp'))
     if not re.fullmatch(r'\d{1,20}', bp):
         return jsonify({'found': False}), 400
-    latest = MonthlyTarget.query.filter_by(bp=bp).order_by(MonthlyTarget.month.desc()).first()
-    known_depos = (db.session.query(MonthlyTarget.depo).filter_by(bp=bp).distinct().all()
-                   + db.session.query(DealerAssignment.depo).filter_by(bp=bp).distinct().all())
-    depo_options = sorted({normalize_text(depo) for (depo,) in known_depos if normalize_text(depo)})
-    if latest:
-        dealer_name = normalize_text(latest.dealer)
-        source = f'Monthly Target {latest.month}'
-    else:
-        billing = Billing.query.filter_by(sold_to_code=bp).order_by(Billing.billing_date.desc()).first()
-        dealer_name = normalize_text(billing.sold_to_name) if billing else ''
-        source = 'Billing terbaru' if billing else ''
+    dealer_name, depo_options, source = ppg_bp_master(bp)
     return jsonify({'found': bool(dealer_name), 'dealer_name': dealer_name,
                     'depo': depo_options[0] if len(depo_options) == 1 else '',
                     'depo_options': depo_options, 'source': source})
@@ -4970,40 +5408,14 @@ def manage_program_ppg_paa():
     except (InvalidOperation, TypeError, ValueError):
         flash('Target atau tanggal Program PPG tidak valid.', 'danger')
         return redirect(return_url)
-    if (not re.fullmatch(r'\d{1,20}', bp)
-            or any(not re.fullmatch(r'\d{1,20}', alias) for alias in aliases)
-            or bp in aliases or len(aliases) != len(set(aliases))
-            or len(','.join(aliases)) > 255 or not dealer_name or not depo
-            or program_type not in PPG_PAA_PROGRAM_TYPES
-            or not monthly_target.is_finite() or monthly_target <= 0
-            or monthly_target > Decimal('9999999999999999')
-            or (valid_until and valid_until < valid_from)):
-        flash('Lengkapi data peserta Program PPG dengan nilai yang valid.', 'danger')
-        return redirect(return_url)
-    all_codes = set(aliases) | {bp}
-    for other in ProgramPpgPaaParticipant.query.all():
-        if participant and other.id == participant.id:
-            continue
-        if all_codes & ({other.bp_code} | set((other.billing_bp_aliases or '').split(','))):
-            flash('BP sudah terdaftar di master Program PPG.', 'danger')
-            return redirect(return_url)
     active = request.form.get('active') == '1'
-    if not active:
-        today = datetime.now(STOCK_TIMEZONE).date()
-        end_date = today if today >= valid_from else valid_from - timedelta(days=1)
-        valid_until = min(valid_until, end_date) if valid_until else end_date
-    if action == 'create':
-        participant = ProgramPpgPaaParticipant()
-        db.session.add(participant)
-    participant.bp_code = bp
-    participant.billing_bp_aliases = ','.join(aliases)
-    participant.dealer_name = dealer_name
-    participant.depo = depo
-    participant.program_type = program_type
-    participant.monthly_target = monthly_target
-    participant.valid_from = valid_from
-    participant.valid_until = valid_until
-    participant.active = active
+    _saved, error = ppg_apply_change(participant if action == 'update' else None, bp, aliases,
+                                     dealer_name, depo, program_type, monthly_target,
+                                     valid_from, valid_until, active)
+    if error:
+        db.session.rollback()
+        flash(error, 'danger')
+        return redirect(return_url)
     db.session.commit()
     flash('Master Program PPG berhasil disimpan.', 'success')
     return redirect(return_url)
@@ -5105,63 +5517,14 @@ def manage_program():
     except ValueError:
         flash('Tanggal Valid From/Until tidak valid.', 'danger')
         return return_to_program()
-    if (valid_from.day != 1 or (valid_until and
-            (valid_until < valid_from or
-             valid_until != month_range(valid_until.strftime('%Y-%m'))[1]))):
-        flash('Valid From harus tanggal 1 dan Valid Until harus akhir bulan.', 'danger')
-        return return_to_program()
     active = request.form.get('active') == '1'
-    if action == 'create':
-        bp = normalize_bp(request.form.get('bp_code'))
-        if not re.fullmatch(r'\d{1,20}', bp):
-            flash('BP Code tidak valid.', 'danger')
-            return return_to_program()
-        existing_member = ProgramGroupMember.query.filter_by(bp=bp).first()
-        if existing_member:
-            flash(f'BP sudah menjadi anggota {existing_member.group.display_name}; edit group tersebut agar achievement tidak ganda.', 'danger')
-            return return_to_program()
-        meta = loyalty_bp_metadata(bp, valid_from)
-        if not meta or not all(meta.get(key) for key in ('dealer', 'depo', 'salesman')):
-            flash('BP belum memiliki Dealer, Depo, dan PIC yang jelas di Monthly Target/assignment pada Valid From.', 'danger')
-            return return_to_program()
-        dealer_key = program_name_key(meta['dealer'])
-        related_group = next((other for other in ProgramGroup.query.all()
-                              if dealer_key == program_name_key(other.display_name)
-                              or any(dealer_key == program_name_key(member.dealer_name)
-                                     for member in other.members)), None)
-        if related_group:
-            flash(f'Dealer sudah terkait dengan {related_group.display_name}; periksa group BP sebelum membuat peserta baru.', 'danger')
-            return return_to_program()
-        group = ProgramGroup(display_name=meta['dealer'], representative_bp=bp,
-                             display_depo=meta['depo'], pic_salesman=meta['salesman'],
-                             category=category, active=active, seed_attempted=True)
-        group.members.append(ProgramGroupMember(bp=bp, dealer_name=meta['dealer'],
-                                                depo=meta['depo'], salesman=meta['salesman']))
-        db.session.add(group)
-        db.session.flush()
-    else:
-        periods = ProgramGroupPeriod.query.filter_by(group_id=group.id).order_by(
-            ProgramGroupPeriod.valid_from).all()
-        if any(p.valid_from == valid_from for p in periods):
-            flash('Periode dengan Valid From tersebut sudah ada; histori tidak ditimpa.', 'danger')
-            return return_to_program()
-        previous = next((p for p in reversed(periods) if p.valid_from < valid_from), None)
-        following = next((p for p in periods if p.valid_from > valid_from), None)
-        if following and (valid_until is None or valid_until >= following.valid_from):
-            flash('Periode baru bertumpuk dengan perubahan Program yang sudah terjadwal.', 'danger')
-            return return_to_program()
-        if previous and (previous.valid_until is None or previous.valid_until >= valid_from):
-            if previous.valid_until and valid_until and valid_until < previous.valid_until:
-                flash('Periode baru tidak boleh memotong sebagian periode lama.', 'danger')
-                return return_to_program()
-            previous.valid_until = valid_from - dt.timedelta(days=1)
-        if not following:
-            group.category = category
-            group.active = active
-    db.session.add(ProgramGroupPeriod(
-        group_id=group.id, category=category, valid_from=valid_from,
-        valid_until=valid_until, active=active,
-    ))
+    bp = normalize_bp(request.form.get('bp_code')) if action == 'create' else ''
+    _saved, error = loyalty_apply_change(group if action == 'update' else None, bp, category,
+                                         valid_from, valid_until, active)
+    if error:
+        db.session.rollback()
+        flash(error, 'danger')
+        return return_to_program()
     db.session.commit()
     flash('Peserta dan periode Program Loyalty berhasil disimpan.', 'success')
     return return_to_program()
@@ -6244,7 +6607,8 @@ class CrossBrandSales(db.Model):
     dealer = db.Column(db.String(255), nullable=False)
     brand = db.Column(db.String(60), nullable=False)
     cust_depo = db.Column(db.String(80))
-    amount = db.Column(db.Float, default=0)
+    amount = db.Column(db.Float, default=0)          # tanpa PPN (Total Net Amount No Tax)
+    amount_with_tax = db.Column(db.Float)            # dengan PPN dari file; NULL = bulan diupload sebelum kolom ini ada
     qty = db.Column(db.Float, default=0)
     last_date = db.Column(db.Date)
     __table_args__ = (db.UniqueConstraint('month', 'bp', 'brand', name='uq_cross_brand_month_bp_brand'),)
@@ -6271,6 +6635,7 @@ def import_cross_brand_file(f):
     month = None
     grouped = {}
     rows_read = 0
+    has_with_tax = False
     for rr in iter_billing_xlsx(f.stream):
         rows_read += 1
         billing_date = billing_date_value(rr['billing_date'])
@@ -6286,15 +6651,23 @@ def import_cross_brand_file(f):
         g_ = grouped.setdefault((bp, brand), {
             'dealer': normalize_text(rr['sold_to_name']) or bp,
             'cust_depo': depo_from_cust_location(rr.get('cust_location')),
-            'amount': 0.0, 'qty': 0.0, 'last_date': billing_date,
+            'amount': 0.0, 'amount_with_tax': 0.0, 'qty': 0.0, 'last_date': billing_date,
         })
         g_['amount'] += to_num(rr['nett_amount'])
+        with_tax = to_num(rr.get('nett_amount_with_tax'))
+        g_['amount_with_tax'] += with_tax
+        if with_tax:
+            has_with_tax = True
         g_['qty'] += to_num(rr['quantity'])
         g_['last_date'] = max(g_['last_date'], billing_date)
         if not g_['cust_depo']:
             g_['cust_depo'] = depo_from_cust_location(rr.get('cust_location'))
     if month is None or not grouped:
         raise ValueError('Tidak ada baris Billing Detail valid yang dapat diimpor.')
+    if not has_with_tax:
+        # File tanpa kolom With Tax: tampilan Inc PPN memakai estimasi x 1,11.
+        for values in grouped.values():
+            values['amount_with_tax'] = None
     CrossBrandSales.query.filter_by(month=month).delete(synchronize_session=False)
     db.session.bulk_insert_mappings(CrossBrandSales, [
         dict(month=month, bp=bp, brand=brand, **values)
@@ -6331,56 +6704,69 @@ def cross_brand_upload():
     if len(files) > 1:
         flash(f'Selesai: {ok} dari {len(files)} file berhasil diupload.',
               'success' if ok == len(files) else 'warning')
-    return redirect(url_for('cross_brand', period=last_month or ''))
+    return redirect(url_for('cross_brand', months=last_month) if last_month else url_for('cross_brand'))
 
 
-def cross_brand_period(period, available, now):
-    """Resolve a period key into (kind, months, divisor, label).
+def _cross_brand_started(year, months, now):
+    return [f'{year}-{m:02d}' for m in months if (year, m) <= (now.year, now.month)]
 
-    Keys: 'YYYY-MM' (bulan), 'YYYY-Qn' (rata-rata per bulan dalam quarter),
-    'YYYY-YTD' (total Januari s/d bulan berjalan). Quarter/YTD only count months
-    that have already started, so Q4 in November = (Okt + Nov MTD) / 2.
-    """
-    current = (now.year, now.month)
 
-    def started(year, months):
-        return [f'{year}-{m:02d}' for m in months if (year, m) <= current]
+CROSS_BRAND_PRESETS = (
+    ('Q1', (1, 2, 3)), ('Q2', (4, 5, 6)), ('Q3', (7, 8, 9)), ('Q4', (10, 11, 12)),
+    ('S1', (1, 2, 3, 4, 5, 6)), ('S2', (7, 8, 9, 10, 11, 12)), ('YTD', tuple(range(1, 13))),
+)
 
-    m = re.fullmatch(r'(\d{4})-Q([1-4])', period or '')
+
+def cross_brand_selected_months(args, available, now):
+    """Bulan terpilih (total, bukan rata-rata). Parameter baru: months=YYYY-MM (boleh berulang).
+    Link lama period=YYYY-MM / YYYY-Qn / YYYY-Sn / YYYY-YTD tetap diterjemahkan ke bulan."""
+    months = sorted({m for m in args.getlist('months') if re.fullmatch(r'\d{4}-(0[1-9]|1[0-2])', m)})
+    if months:
+        return months
+    period = args.get('period') or args.get('month') or ''
+    if re.fullmatch(r'\d{4}-(0[1-9]|1[0-2])', period):
+        return [period]
+    m = re.fullmatch(r'(\d{4})-(Q[1-4]|S[12]|YTD)', period)
     if m:
-        year, q = int(m.group(1)), int(m.group(2))
-        months = started(year, range(q * 3 - 2, q * 3 + 1))
+        preset = dict(CROSS_BRAND_PRESETS)[m.group(2)]
+        months = _cross_brand_started(int(m.group(1)), preset, now)
         if months:
-            first, last = CROSS_BRAND_MONTH_NAMES[int(months[0][5:]) - 1], CROSS_BRAND_MONTH_NAMES[int(months[-1][5:]) - 1]
-            span = first if len(months) == 1 else f'{first[:3]}–{last[:3]}'
-            return 'avg', months, len(months), f'Rata-rata Q{q} {year} ({span}, {len(months)} bulan)'
-    m = re.fullmatch(r'(\d{4})-YTD', period or '')
-    if m:
-        year = int(m.group(1))
-        months = started(year, range(1, 13))
-        if months:
-            last = CROSS_BRAND_MONTH_NAMES[int(months[-1][5:]) - 1]
-            return 'ytd', months, 1, f'YTD {year} (Januari–{last})'
-    if not re.fullmatch(r'\d{4}-(0[1-9]|1[0-2])', period or ''):
-        period = available[0] if available else now.strftime('%Y-%m')
-    return 'month', [period], 1, cross_brand_month_label(period)
+            return months
+    return [available[0] if available else now.strftime('%Y-%m')]
 
 
-def cross_brand_period_options(available, now):
-    """Dropdown groups: bulan yang sudah diupload, quarter, dan YTD per tahun."""
-    years = sorted({m[:4] for m in available}, reverse=True)
-    quarters, ytd = [], []
+def cross_brand_period_label(months):
+    """Contoh: 'Desember 2026', 'Okt–Des 2026 (3 bulan)', 'Jan, Apr, Jul 2026 (3 bulan)'."""
+    if len(months) == 1:
+        return cross_brand_month_label(months[0])
+    short = lambda m: CROSS_BRAND_MONTH_NAMES[int(m[5:7]) - 1][:3]
+    index = [int(m[:4]) * 12 + int(m[5:7]) for m in months]
+    consecutive = all(b - a == 1 for a, b in zip(index, index[1:]))
+    same_year = len({m[:4] for m in months}) == 1
+    if consecutive:
+        text_value = (f'{short(months[0])}–{short(months[-1])} {months[0][:4]}' if same_year
+                      else f'{short(months[0])} {months[0][:4]} – {short(months[-1])} {months[-1][:4]}')
+    elif same_year:
+        text_value = ', '.join(short(m) for m in months) + f' {months[0][:4]}'
+    else:
+        text_value = ', '.join(f'{short(m)} {m[:4]}' for m in months)
+    return f'{text_value} ({len(months)} bulan)'
+
+
+def cross_brand_month_choices(available, now):
+    """Daftar bulan untuk dipilih (per tahun, terbaru dulu) + tombol cepat Q/S/YTD per tahun."""
+    years = sorted({m[:4] for m in available} | {str(now.year)}, reverse=True)
+    choices = []
     for year in years:
-        for q in range(4, 0, -1):
-            months = {f'{year}-{x:02d}' for x in range(q * 3 - 2, q * 3 + 1)}
-            if months & set(available):
-                quarters.append((f'{year}-Q{q}', f'Avg Q{q} {year}'))
-        ytd.append((f'{year}-YTD', f'YTD {year}'))
-    return [
-        ('Bulan', [(m, cross_brand_month_label(m)) for m in available]),
-        ('Rata-rata per Quarter', quarters),
-        ('Year to Date', ytd),
-    ]
+        months = _cross_brand_started(int(year), range(1, 13), now)
+        presets = [(name, [m for m in _cross_brand_started(int(year), preset, now)])
+                   for name, preset in CROSS_BRAND_PRESETS]
+        choices.append({
+            'year': year,
+            'months': [(m, cross_brand_month_label(m), m in available) for m in reversed(months)],
+            'presets': [(name, ms) for name, ms in presets if ms],
+        })
+    return choices
 
 
 @app.route('/cross-brand')
@@ -6392,14 +6778,13 @@ def cross_brand():
     now = datetime.now(STOCK_TIMEZONE)
     available = [m for (m,) in db.session.query(CrossBrandSales.month).distinct()
                  .order_by(CrossBrandSales.month.desc()).all()]
-    # 'month' tetap diterima agar link lama tidak rusak.
-    period = request.args.get('period') or request.args.get('month') or ''
-    kind, period_months, divisor, period_label = cross_brand_period(period, available, now)
-    if kind == 'month':
-        period = period_months[0]
+    # Periode = total bulan yang dipilih (bukan rata-rata). Link lama (period/month) tetap diterima.
+    period_months = cross_brand_selected_months(request.args, available, now)
+    period_label = cross_brand_period_label(period_months)
     missing = [cross_brand_month_label(m) for m in period_months if m not in available]
-    if kind == 'month':
-        missing = []
+    basis = request.args.get('basis')
+    basis = basis if basis in ('with_ppn', 'non_ppn') else 'with_ppn'
+    estimated_months = set()
 
     rows = (CrossBrandSales.query.filter(CrossBrandSales.month.in_(period_months))
             .order_by(CrossBrandSales.month).all())
@@ -6435,10 +6820,18 @@ def cross_brand():
             d['aliases'].update({r.bp, r.dealer or ''})
             if r.dealer:
                 d['alias_names'].add(r.dealer)
+        amount = float(r.amount or 0)
+        if basis == 'with_ppn':
+            if r.amount_with_tax is None:
+                if amount:
+                    estimated_months.add(r.month)
+                amount = amount * 1.11
+            else:
+                amount = float(r.amount_with_tax)
         b = d['brands'].setdefault(col, {'amount': 0.0, 'qty': 0.0})
-        b['amount'] += float(r.amount or 0)
+        b['amount'] += amount
         b['qty'] += float(r.qty or 0)
-        d['total'] += float(r.amount or 0)
+        d['total'] += amount
 
     present = {d['depo'] for d in dealers.values()}
     allowed = [x for x in VIEWER_ALLOWED_DEPOS] if not is_admin else (
@@ -6458,8 +6851,7 @@ def cross_brand():
         cells = {}
         for c in columns:
             b = d['brands'].get(c, {'amount': 0.0, 'qty': 0.0})
-            # Avg Q: nilai & qty dibagi jumlah bulan; ASP (value/qty) tidak berubah.
-            amount, qty = b['amount'] / divisor, b['qty'] / divisor
+            amount, qty = b['amount'], b['qty']
             totals[c]['amount'] += amount
             totals[c]['qty'] += qty
             cells[c] = {
@@ -6467,7 +6859,7 @@ def cross_brand():
                 'asp': amount / qty if qty else None,
                 'bought': b['amount'] > 0,
             }
-        table.append(dict(d, total=d['total'] / divisor, cells=cells))
+        table.append(dict(d, total=d['total'], cells=cells))
     table.sort(key=lambda x: (-x['total'], x['dealer']))
     for t in totals.values():
         t['asp'] = t['amount'] / t['qty'] if t['qty'] else None
@@ -6483,8 +6875,9 @@ def cross_brand():
     last_upload = (UploadLog.query.filter_by(upload_mode='cross_brand')
                    .order_by(UploadLog.uploaded_at.desc()).first())
     return render_template(
-        'cross_brand.html', period=period, period_kind=kind, period_label=period_label,
-        period_options=cross_brand_period_options(available, now), missing_months=missing, divisor=divisor,
+        'cross_brand.html', period_label=period_label, period_months=period_months,
+        month_choices=cross_brand_month_choices(available, now), missing_months=missing,
+        basis=basis, estimated_months=[cross_brand_month_label(m) for m in sorted(estimated_months)],
         month=period_months[-1], depo=depo, depos=allowed,
         columns=columns, labels=CROSS_BRAND_LABELS, table=table, totals=totals,
         summary=summary, is_admin=is_admin, last_upload=last_upload, latest=latest,

@@ -53,6 +53,74 @@
   .cb-filters select[name=period] { min-width:190px; }
   .cb-note { margin:0 0 12px; font-size:12px; font-weight:700; color:#52647e; }
   .cb-warn { margin:0 0 12px; padding:10px 12px; border-radius:10px; background:#fff7e6; border:1px solid #fde2a7; color:#92400e; font-size:12px; font-weight:700; }
+
+  /* ===== REDESIGN DES 2026: multi-bulan, toggle PPN, tema dashboard depan ===== */
+  body { background:#fff; }
+  .cb-head h1 { color:#0A0A0A; font-weight:700; }
+  .cb-head p { color:#71717A; }
+  .cb-tools { display:flex; align-items:flex-end; gap:12px; flex-wrap:wrap; }
+  .cb-ppn { display:inline-flex; gap:2px; padding:3px; border:1px solid #E4E4E7; border-radius:999px; background:#fff; height:40px; box-sizing:border-box; align-items:center; }
+  .cb-ppn a { padding:7px 12px; border-radius:999px; color:#3F3F46; font-size:12px; font-weight:700; text-decoration:none; white-space:nowrap; }
+  .cb-ppn a[aria-pressed="true"] { background:#0A0A0A; color:#fff; }
+  .cb-filters label, .cb-field { display:flex; flex-direction:column; gap:4px; font-size:11px; font-weight:700; color:#71717A; }
+  .cb-filters select, .cb-filters input { border-color:#E4E4E7; border-radius:999px; color:#0A0A0A; }
+  .cb-filters > button, .cb-apply { background:#0A0A0A; border-radius:999px; }
+  .cb-months { position:relative; }
+  .cb-months summary { list-style:none; height:40px; box-sizing:border-box; display:flex; align-items:center; gap:8px; padding:0 14px; border:1px solid #E4E4E7; border-radius:999px; background:#fff; color:#0A0A0A; font-size:13px; font-weight:700; cursor:pointer; white-space:nowrap; min-width:190px; }
+  .cb-months summary::-webkit-details-marker { display:none; }
+  .cb-months summary::after { content:'▾'; margin-left:auto; color:#71717A; }
+  .cb-months-panel { position:absolute; right:0; top:calc(100% + 6px); z-index:50; width:min(420px, calc(100vw - 24px)); max-height:70vh; overflow:auto; background:#fff; border:1px solid #E4E4E7; border-radius:16px; box-shadow:0 16px 40px rgba(0,0,0,.14); padding:12px; color:#0A0A0A; }
+  .cb-year + .cb-year { margin-top:12px; padding-top:12px; border-top:1px solid #F0F0F0; }
+  .cb-year-head { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; font-size:13px; }
+  .cb-presets { display:flex; gap:4px; flex-wrap:wrap; }
+  .cb-preset { border:1px solid #E4E4E7; background:#fff; border-radius:999px; padding:4px 9px; font:inherit; font-size:11px; font-weight:700; cursor:pointer; color:#3F3F46; height:auto; }
+  .cb-preset:hover { border-color:#0A0A0A; }
+  .cb-month-grid { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:6px; margin-top:8px; }
+  .cb-month { flex-direction:row !important; align-items:center; gap:6px !important; padding:7px 8px; border-radius:10px; background:#F4F4F5; font-size:12px !important; font-weight:600 !important; color:#0A0A0A !important; cursor:pointer; }
+  .cb-month input { width:auto; min-width:0 !important; height:auto; margin:0; accent-color:#0A0A0A; }
+  .cb-month small { margin-left:auto; font-size:9px; color:#A1A1AA; font-weight:600; }
+  .cb-month.no-data span { color:#A1A1AA; }
+  .cb-months-foot { position:sticky; bottom:-12px; display:flex; align-items:center; gap:10px; margin:12px -12px -12px; padding:10px 12px; background:#fff; border-top:1px solid #F0F0F0; }
+  .cb-months-foot span { flex:1; font-size:12px; color:#71717A; }
+  .cb-clear { border:0; background:transparent; color:#B91C1C; font-weight:700; cursor:pointer; font:inherit; font-size:12px; }
+  .cb-apply { height:36px; padding:0 14px; border:0; color:#fff; font-weight:700; cursor:pointer; }
+  .cb-filters .cb-preset { height:auto; padding:4px 9px; background:#fff; color:#3F3F46; border:1px solid #E4E4E7; border-radius:999px; font-size:11px; font-weight:700; }
+  .cb-filters .cb-preset:hover { border-color:#0A0A0A; color:#0A0A0A; }
+  .cb-filters .cb-clear { height:auto; padding:0; background:transparent; color:#B91C1C; border-radius:0; }
+  .cb-filters .cb-apply { height:36px; padding:0 14px; background:#0A0A0A; border-radius:999px; }
+  .cb-month small { white-space:nowrap; }
+  .cb-filters .cb-month input { all:revert; flex:none; width:15px; height:15px; margin:0; min-width:0; accent-color:#0A0A0A; }
+  .cb-card { background:#F4F4F5; border:0; border-radius:22px; box-shadow:none; }
+  @media (min-width:769px) { .cb-card { box-shadow:0 0 0 10px #fff, 0 0 0 11px #E7E7E7; margin:10px 0; } }
+  .cb-search { border-color:#E4E4E7; border-radius:999px; background:#fff; padding:0 16px; }
+  .cb-wrap { border:0; border-radius:14px; background:#fff; }
+  .cb-table thead th { background:#fff; color:#71717A; font-weight:600; }
+  .cb-table thead tr:first-child th { color:#0A0A0A; font-weight:700; }
+  .cb-table thead tr:nth-child(2) th:hover, .cb-table thead th.sorted { color:#0A0A0A; text-decoration:underline; text-underline-offset:3px; }
+  .cb-table thead .cb-dealer { background:#fff; }
+  .cb-table th, .cb-table td { border-bottom-color:#F0F0F0; }
+  .cb-table .cb-dealer { color:#0A0A0A; border-right-color:#F0F0F0; }
+  .cb-table .cb-dealer small { color:#A1A1AA; }
+  .cb-table .cb-brand-start, .cb-table th.cb-total, .cb-table td.cb-total { border-left-color:#F0F0F0; }
+  .cb-table td { color:#0A0A0A; }
+  .cb-table td.cb-asp { color:#71717A; }
+  .cb-table td.cb-empty { background:#FEE2E2; color:#B91C1C; }
+  .cb-table td.cb-total { color:#0A0A0A; }
+  .cb-table tbody tr:hover td { background:#FAFAFA; }
+  .cb-table tbody tr:hover td.cb-empty { background:#FECACA; }
+  .cb-table tfoot td, .cb-table tfoot .cb-dealer { background:#F4F4F5; color:#0A0A0A; }
+  .cb-summary, .cb-note { color:#71717A; }
+  .cb-summary strong { color:#0A0A0A; }
+  .cb-warn { background:#FEF3C7; border-color:#FDE68A; color:#92400E; border-radius:12px; }
+  .cb-warn-soft { background:#fff; border-color:#E4E4E7; color:#52525B; }
+  .upload-card { background:#F4F4F5; border:0; border-radius:18px; box-shadow:none; }
+  .upload-card button { background:#0A0A0A; border-radius:999px; }
+  @media (max-width:620px) {
+    .cb-tools, .cb-filters { width:100%; }
+    .cb-field, .cb-months, .cb-months summary { width:100%; }
+    .cb-months-panel { left:0; right:auto; width:calc(100vw - 64px); }
+    .cb-month-grid { grid-template-columns:repeat(2, minmax(0,1fr)); }
+  }
   @media (max-width:620px) {
     .cb-head h1 { font-size:20px; }
     .cb-filters select, .cb-filters input { min-width:0; flex:1 1 130px; }
@@ -85,21 +153,33 @@
     <h1>Cross Brand</h1>
     <p>{{ period_label }} · {% if latest %}Data s/d {{ latest.day }} {{ month_names[latest.month - 1] }} {{ latest.year }}{% else %}Belum ada data{% endif %}</p>
   </div>
-  <form class="cb-filters" method="get" action="{{ url_for('cross_brand') }}">
-    <label>Periode
-      <select name="period">
-        {% set ns = namespace(found=false) %}
-        {% for group, options in period_options if options %}
-        <optgroup label="{{ group }}">
-          {% for value, text in options %}
-          {% if value == period %}{% set ns.found = true %}{% endif %}
-          <option value="{{ value }}" {% if value == period %}selected{% endif %}>{{ text }}</option>
+  <div class="cb-tools">
+  <div class="cb-ppn" role="group" aria-label="Basis nilai">
+    <a href="{{ url_for('cross_brand', months=period_months, depo=depo, basis='with_ppn') }}" data-cb-basis="with_ppn" aria-pressed="{{ 'true' if basis == 'with_ppn' else 'false' }}">With PPN (11%)</a>
+    <a href="{{ url_for('cross_brand', months=period_months, depo=depo, basis='non_ppn') }}" data-cb-basis="non_ppn" aria-pressed="{{ 'true' if basis == 'non_ppn' else 'false' }}">Non-PPN</a>
+  </div>
+  <form class="cb-filters" method="get" action="{{ url_for('cross_brand') }}" id="cbFilter">
+    <input type="hidden" name="basis" value="{{ basis }}">
+    <div class="cb-field">Periode
+      <details class="cb-months" id="cbMonths">
+        <summary>{{ period_label }}</summary>
+        <div class="cb-months-panel">
+          {% for y in month_choices %}
+          <div class="cb-year">
+            <div class="cb-year-head"><b>{{ y.year }}</b>
+              <span class="cb-presets">{% for name, ms in y.presets %}<button type="button" class="cb-preset" data-months="{{ ms|join(',') }}">{{ name }}</button>{% endfor %}</span>
+            </div>
+            <div class="cb-month-grid">
+              {% for value, text, has_data in y.months %}
+              <label class="cb-month{% if not has_data %} no-data{% endif %}"><input type="checkbox" name="months" value="{{ value }}" {% if value in period_months %}checked{% endif %}><span>{{ text.split(' ')[0] }}</span>{% if not has_data %}<small>belum ada</small>{% endif %}</label>
+              {% endfor %}
+            </div>
+          </div>
           {% endfor %}
-        </optgroup>
-        {% endfor %}
-        {% if not ns.found %}<option value="{{ period }}" selected>{{ period_label }}</option>{% endif %}
-      </select>
-    </label>
+          <div class="cb-months-foot"><button type="button" class="cb-clear" id="cbClear">Kosongkan</button><span id="cbCount"></span><button type="submit" class="cb-apply">Tampilkan</button></div>
+        </div>
+      </details>
+    </div>
     <label>Depo
       <select name="depo">
         {% for d in depos %}<option value="{{ d }}" {% if d == depo %}selected{% endif %}>{{ 'Tanpa Depo' if d == 'Unmapped' else d }}</option>{% endfor %}
@@ -107,17 +187,17 @@
     </label>
     <button type="submit">Tampilkan</button>
   </form>
+  </div>
 </div>
 
 <div class="cb-card">
   {% if missing_months %}
-  <div class="cb-warn">Belum ada data: {{ missing_months|join(', ') }}. {% if period_kind == 'avg' %}Rata-rata tetap dibagi {{ divisor }} bulan, jadi angkanya lebih kecil dari seharusnya{% else %}Total YTD belum lengkap{% endif %} sampai bulan tersebut diupload.</div>
+  <div class="cb-warn">Belum ada data: {{ missing_months|join(', ') }}. Total belum lengkap sampai bulan tersebut diupload.</div>
   {% endif %}
-  {% if period_kind == 'avg' %}
-  <p class="cb-note">Achievement = rata-rata per bulan. Brand ditandai merah jika dealer tidak belanja brand itu sama sekali selama periode.</p>
-  {% elif period_kind == 'ytd' %}
-  <p class="cb-note">Achievement = total periode. Brand ditandai merah jika dealer tidak belanja brand itu sama sekali selama periode.</p>
+  {% if basis == 'with_ppn' and estimated_months %}
+  <div class="cb-warn cb-warn-soft">Angka Inc PPN {{ estimated_months|join(', ') }} masih estimasi (× 1,11) karena diupload sebelum fitur ini. Upload ulang file bulan tersebut untuk angka asli.</div>
   {% endif %}
+  <p class="cb-note">{{ 'Achievement = total periode' if period_months|length > 1 else 'Achievement bulan ini' }} · {{ 'Inc PPN (11%)' if basis == 'with_ppn' else 'Exc PPN' }}. Brand ditandai merah jika dealer tidak belanja brand itu sama sekali selama periode.</p>
   {% if table %}
   <input class="cb-search" type="search" id="cbSearch" placeholder="Cari dealer atau BP" aria-label="Cari dealer atau BP">
   <div class="cb-wrap">
@@ -178,6 +258,32 @@
 {% endblock %}
 
 {% block scripts %}
+<script>
+(function () {
+  // Periode multi-bulan: tombol cepat Q/S/YTD, hitung jumlah terpilih, ingat pilihan PPN.
+  const panel = document.getElementById('cbMonths');
+  if (panel) {
+    const boxes = Array.from(panel.querySelectorAll('input[name="months"]'));
+    const count = document.getElementById('cbCount');
+    const refresh = () => { const n = boxes.filter(b => b.checked).length; count.textContent = n ? n + ' bulan dipilih' : 'Pilih minimal 1 bulan'; };
+    panel.querySelectorAll('.cb-preset').forEach(btn => btn.addEventListener('click', () => {
+      const wanted = new Set(btn.dataset.months.split(','));
+      boxes.forEach(b => { b.checked = wanted.has(b.value); });
+      refresh();
+    }));
+    document.getElementById('cbClear').addEventListener('click', () => { boxes.forEach(b => { b.checked = false; }); refresh(); });
+    boxes.forEach(b => b.addEventListener('change', refresh));
+    document.getElementById('cbFilter').addEventListener('submit', e => { if (!boxes.some(b => b.checked)) { e.preventDefault(); refresh(); panel.open = true; } });
+    document.addEventListener('click', e => { if (panel.open && !panel.contains(e.target)) panel.open = false; });
+    refresh();
+  }
+  const params = new URLSearchParams(location.search);
+  let stored = '';
+  try { stored = localStorage.getItem('cross_brand_basis') || ''; } catch (e) {}
+  if (!params.get('basis') && stored === 'non_ppn') { params.set('basis', 'non_ppn'); location.replace(location.pathname + '?' + params.toString()); return; }
+  document.querySelectorAll('[data-cb-basis]').forEach(a => a.addEventListener('click', () => { try { localStorage.setItem('cross_brand_basis', a.dataset.cbBasis); } catch (e) {} }));
+})();
+</script>
 <script>
 (function () {
   const table = document.getElementById('cbTable');
