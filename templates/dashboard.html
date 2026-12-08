@@ -1255,6 +1255,38 @@ button.rd-tile{cursor:pointer}button.rd-tile:hover{box-shadow:inset 0 0 0 1px #D
   .rd-depo-total{gap:6px 16px}
 }
 .rd-sm{display:none}
+
+/* Rev 3: tabel Sales Achievement — warna judul kategori, judul rata kiri, bar mini selebar kolom */
+.hybrid-head.hybrid-device{color:#4D7C0F}.hybrid-head.hybrid-device svg{background:#ECFCCB;color:#4D7C0F}
+.hybrid-head.hybrid-mac{color:#2563EB}.hybrid-head.hybrid-mac svg{background:#DBEAFE;color:#2563EB}
+.hybrid-head.hybrid-acc{color:#9333EA}.hybrid-head.hybrid-acc svg{background:#F3E8FF;color:#9333EA}
+.hybrid-head.hybrid-total{color:#0b2545}.hybrid-total-cell .hybrid-achievement{color:#0b2545}.hybrid-head.hybrid-total svg{background:#E4E4E7;color:#0b2545}
+.hybrid-sales-table thead th:nth-child(n+2):nth-child(-n+5){text-align:left}
+.hybrid-sales-table .sa-head{display:block;text-align:left}
+.hybrid-sales-table .sa-head .hybrid-head{justify-content:flex-start}
+.hybrid-sales-table .sa-sub{text-align:left}
+.sa-cell{display:flex;width:100%}
+.sa-mini{width:100%;min-width:0}
+@media(max-width:768px){
+  .mobile-hybrid-grid .mobile-hybrid-tile:nth-child(1){background:#F7FEE7;border-color:#D9F99D}.mobile-hybrid-grid .mobile-hybrid-tile:nth-child(1) .mobile-hybrid-title{color:#4D7C0F}.mobile-hybrid-grid .mobile-hybrid-tile:nth-child(1) .mobile-hybrid-title svg{background:#ECFCCB;color:#4D7C0F}
+  .mobile-hybrid-grid .mobile-hybrid-tile:nth-child(2){background:#EFF6FF;border-color:#BFDBFE}.mobile-hybrid-grid .mobile-hybrid-tile:nth-child(2) .mobile-hybrid-title{color:#2563EB}.mobile-hybrid-grid .mobile-hybrid-tile:nth-child(2) .mobile-hybrid-title svg{background:#DBEAFE;color:#2563EB}
+  .mobile-hybrid-grid .mobile-hybrid-tile:nth-child(3){background:#FAF5FF;border-color:#E9D5FF}.mobile-hybrid-grid .mobile-hybrid-tile:nth-child(3) .mobile-hybrid-title{color:#9333EA}.mobile-hybrid-grid .mobile-hybrid-tile:nth-child(3) .mobile-hybrid-title svg{background:#F3E8FF;color:#9333EA}
+  .mobile-hybrid-grid .mobile-hybrid-tile:nth-child(4){background:#fff;border-color:#E4E4E7}.mobile-hybrid-grid .mobile-hybrid-tile:nth-child(4) .mobile-hybrid-title{color:#0b2545}.mobile-hybrid-grid .mobile-hybrid-tile:nth-child(4) .mobile-hybrid-title svg{background:#E4E4E7;color:#0b2545}
+  .mobile-hybrid-tile:nth-child(1) .mobile-kpi-track i{background:#84CC16}.mobile-hybrid-tile:nth-child(2) .mobile-kpi-track i{background:#3B82F6}.mobile-hybrid-tile:nth-child(3) .mobile-kpi-track i{background:#A855F7}.mobile-hybrid-tile:nth-child(4) .mobile-kpi-track i{background:#0b2545}
+}
+/* Rev 2 & 4: warna kategori di pop-up + tombol Copy gambar / Download JPG */
+.rd-cat-device{color:#4D7C0F}.rd-cat-mac{color:#2563EB}.rd-cat-acc{color:#9333EA}
+.rd-capture-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.rd-cap-btn{border:1px solid #D4D4D8;background:#fff;color:#18181B;border-radius:999px;padding:7px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.rd-cap-btn:hover{border-color:#71717A}.rd-cap-btn:disabled{opacity:.6;cursor:wait}
+.rd-cap-btn.done{background:#D9F99D;border-color:#A3E635;color:#3F6212}
+.rd-stage{position:fixed;left:-10000px;top:0;background:#fff;padding:28px 30px 22px;box-sizing:border-box;color:#0b2545}
+.rd-stage .modal-card-custom{width:auto!important;margin:0;box-shadow:none;border-radius:0}
+.rd-stage .modal-body-custom{max-height:none;overflow:visible}
+.rd-stage .table-wrap,.rd-stage .dpa-table-wrap{overflow:visible}
+.rd-stage table{min-width:0!important}
+.rd-stage-foot{display:flex;justify-content:space-between;margin-top:16px;padding-top:10px;border-top:1px solid #E4E4E7;font-size:12px;color:#71717A}
+@media(max-width:768px){.rd-capture-tools .rd-cap-btn{padding:6px 9px;font-size:11px}}
 @media(max-width:480px){.rd-lg{display:none}.rd-sm{display:inline}.rd-tiles-3 .rd-tile strong{font-size:13px}.rd-tiles-3{gap:6px}.rd-tile{padding:9px 8px}}
 </style>
 {% endblock %}
@@ -1447,7 +1479,7 @@ data-focus="{{ focus }}" data-bp="" data-dealer="{{ dealer }}" data-salesman="{{
       {% set ns.prev = ns.prev ~ ('M' if loop.first else ' L') ~ (x|round(1)) ~ ',' ~ (yp|round(1)) %}
     {% endfor %}
     <div class="rd-chart">
-      <svg viewBox="0 0 1000 200" preserveAspectRatio="none" role="img" aria-label="Device kumulatif per tanggal, bulan ini dibanding bulan lalu">
+      <svg viewBox="0 0 1000 200" preserveAspectRatio="none" role="img" aria-label="Achievement kumulatif per tanggal, bulan ini dibanding bulan lalu">
         <defs>
           <linearGradient id="rdGradOk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A3E635" stop-opacity=".45"/><stop offset="1" stop-color="#A3E635" stop-opacity=".04"/></linearGradient>
           <linearGradient id="rdGradUnder" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F87171" stop-opacity=".4"/><stop offset="1" stop-color="#F87171" stop-opacity=".04"/></linearGradient>
@@ -1459,13 +1491,13 @@ data-focus="{{ focus }}" data-bp="" data-dealer="{{ dealer }}" data-salesman="{{
       </svg>
       <div class="rd-days">{% set step = 1 if n <= 10 else (2 if n <= 20 else 5) %}{% for d in tr.days %}{% if loop.first or loop.last or (d % step == 0 and n - d >= step) %}<span style="left:{{ ((loop.index0 * 100 / (n - 1)) if n > 1 else 100)|round(2) }}%">{{ d }}{% if loop.first or loop.last %} {{ tr.month_label }}{% endif %}</span>{% endif %}{% endfor %}</div>
     </div>
-    <div class="rd-note">Grafik = Device MTD per tanggal{% if tr.has_previous %} · garis putus-putus = Device bulan lalu (tanggal sama){% endif %}</div>
+    <div class="rd-note">Grafik = Achievement MTD per tanggal{% if tr.has_previous %} · garis putus-putus = Achievement bulan lalu (tanggal sama){% endif %}</div>
     {% endif %}
 
     <div class="rd-tiles rd-tiles-3">
       <button type="button" class="rd-tile kpi-card-exact" {{ rd_data('Device', 'Device', cards.device_target, cards.device, 0, 0, 0, 0) }}><span class="rd-tile-l"><i class="rd-dot dev"></i>Device</span><strong>{{ cards.device|rupiah_short }}</strong></button>
       <button type="button" class="rd-tile kpi-card-exact" {{ rd_data('Macbook', 'MacBook', cards.device_target, cards.device, cards.macbook_target, cards.macbook, 0, 0) }}><span class="rd-tile-l"><i class="rd-dot mac"></i>MacBook</span><strong>{{ cards.macbook|rupiah_short }}</strong></button>
-      <button type="button" class="rd-tile kpi-card-exact" {{ rd_data('ACC', 'Accessories', cards.device_target, cards.device, cards.macbook_target, cards.macbook, cards.acc_target, cards.acc) }}><span class="rd-tile-l"><i class="rd-dot acc"></i><span class="rd-lg">Accessories</span><span class="rd-sm">ACC</span></span><strong>{{ cards.acc|rupiah_short }}</strong></button>
+      <button type="button" class="rd-tile kpi-card-exact" {{ rd_data('ACC', 'Accessories', cards.device_target, cards.device, cards.macbook_target, cards.macbook, cards.acc_target, cards.acc) }}><span class="rd-tile-l"><i class="rd-dot acc"></i><span class="rd-lg">Accessories</span><span class="rd-sm">Acc</span></span><strong>{{ cards.acc|rupiah_short }}</strong></button>
     </div>
     <div class="rd-tiles rd-tiles-4">
       <div class="rd-tile"><span class="rd-tile-l">Target daily</span><strong>{% if ps.target_daily is not none %}{{ ps.target_daily|rupiah_short }}{% else %}—{% endif %}</strong></div>
@@ -1548,9 +1580,9 @@ data-focus="{{ focus }}" data-bp="" data-dealer="{{ dealer }}" data-salesman="{{
   .dpa-dialog-kpi { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
   .dpa-dialog-kpi div { flex:1 1 160px; padding:10px 12px; border:1px solid #e0e8f4; border-radius:10px; font-size:12px; color:#61738e; }
   .dpa-dialog-kpi strong { display:block; font-size:16px; color:#0b2545; margin-top:4px; }
-  .dpa-device { color:#43a047; } .dpa-device-bg { background:#43a047; }
-  .dpa-mac { color:#dc3545; } .dpa-mac-bg { background:#dc3545; }
-  .dpa-acc { color:#ea7a2c; } .dpa-acc-bg { background:#ea7a2c; }
+  .dpa-device { color:#4D7C0F; } .dpa-device-bg { background:#A3E635; }
+  .dpa-mac { color:#2563EB; } .dpa-mac-bg { background:#3B82F6; }
+  .dpa-acc { color:#9333EA; } .dpa-acc-bg { background:#A855F7; }
   .dpa-foot { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; border-top:1px solid #e5e7eb; margin-top:14px; padding-top:10px; font-size:12px; color:#6b7280; font-weight:600; }
   .dpa-foot strong { color:#172033; margin-left:4px; }
   .dpa-mtd { font-size:12px; color:#6b7280; font-weight:600; white-space:nowrap; }
@@ -1621,7 +1653,7 @@ data-focus="{{ focus }}" data-bp="" data-dealer="{{ dealer }}" data-salesman="{{
       <div class="rd-tiles rd-tiles-3">
         {% for c in r.categories %}
         {% set c_under = c.pct is not none and c.target and c.pct < timegone_pct %}
-        <div class="rd-tile"><span class="rd-tile-l">{{ 'ACC' if c.key == 'acc' else c.label }}</span><strong class="{% if c.pct is not none and c.target %}{{ 'rd-bad' if c_under else 'rd-ok' }}{% endif %}">{{ pct_text(c.pct) }}</strong></div>
+        <div class="rd-tile"><span class="rd-tile-l">{{ 'Acc' if c.key == 'acc' else c.label }}</span><strong class="{% if c.pct is not none and c.target %}{{ 'rd-bad' if c_under else 'rd-ok' }}{% endif %}">{{ pct_text(c.pct) }}</strong></div>
         {% endfor %}
       </div>
       <div class="rd-tiles rd-tiles-3">
@@ -1651,12 +1683,17 @@ data-focus="{{ focus }}" data-bp="" data-dealer="{{ dealer }}" data-salesman="{{
 
 {% for r in depo_achievement %}
 <dialog class="dpa-dialog" id="dpa-dialog-{{ loop.index }}" onclick="if(event.target===this)this.close()">
+  <div class="rd-capture" data-capture-name="achievement-depo-{{ r.label|lower|replace(' ', '-') }}">
   <div class="dpa-dialog-head">
     <div>
       <h3>Depo {{ r.label }}</h3>
-      <p>Achievement {{ pct_text(r.sales_pct) }} · {{ r.projection.remaining_days }} hari kerja tersisa</p>
+      <p>Achievement {{ pct_text(r.sales_pct) }} · {{ r.projection.remaining_days }} hari kerja tersisa{% if latest_in_scope %} · billing s/d {{ latest_in_scope|date_id }}{% endif %}</p>
     </div>
-    <button type="button" class="dpa-close" aria-label="Tutup" onclick="this.closest('dialog').close()">×</button>
+    <div class="rd-capture-tools" data-no-capture>
+      <button type="button" class="rd-cap-btn" data-capture="copy">⧉ Copy gambar</button>
+      <button type="button" class="rd-cap-btn" data-capture="jpg">⬇ Download JPG</button>
+      <button type="button" class="dpa-close" aria-label="Tutup" onclick="this.closest('dialog').close()">×</button>
+    </div>
   </div>
   <div class="dpa-table-wrap">
     <table class="dpa-table">
@@ -1687,6 +1724,7 @@ data-focus="{{ focus }}" data-bp="" data-dealer="{{ dealer }}" data-salesman="{{
   <div class="dpa-dialog-kpi">
     <div>BO (target → achievement)<strong>{{ r.bo_target if r.bo_target else '—' }} → {{ r.bo }}</strong></div>
     <div>QVO (target → achievement)<strong>{{ r.qvo_target if r.qvo_target else '—' }} → {{ r.qvo }}</strong></div>
+  </div>
   </div>
 </dialog>
 {% endfor %}
@@ -1731,7 +1769,7 @@ data-focus="{{ focus }}" data-bp="" data-dealer="{{ dealer }}" data-salesman="{{
   <div class="card table-card desktop-table hybrid-sales-card"><div class="table-wrap" style="overflow-x:hidden">
     {% macro sa_short(v) %}{{ (v|rupiah_short)|replace('Rp ', '') }}{% endmacro %}
     {% macro sa_st(v) %}{% if v >= timegone_pct %}ok{% else %}low{% endif %}{% endmacro %}
-    {% macro sa_cell(focus, value, target, dealer, salesman, depo, t, q=none) %}{% set cell_pct = (value * 100 / target) if (target_available and target) else none %}{% set cell_color = {'Device':'#A3E635','Macbook':'#60A5FA','ACC':'#C084FC'}.get(focus, '#3B82F6') %}<span class="sa-cell"><span class="sa-cell-top"><button type="button" class="hybrid-achievement sales-exact-link" data-focus="{{ focus }}"{% if q %} data-kind="salesman" data-bo="{{ q.bo|int }}" data-bo-target="{{ q.bo_target|int }}" data-qvo="{{ q.qvo|int }}" data-qvo-target="{{ q.qvo_target|int }}"{% endif %} data-dealer="{{ dealer|e }}" data-salesman="{{ salesman|e }}" data-depo="{{ depo|e }}" data-device-target="{{ t.device_target }}" data-device-ach="{{ t.device }}" data-macbook-target="{{ t.macbook_target }}" data-macbook-ach="{{ t.macbook }}" data-acc-target="{{ t.acc_target }}" data-acc-ach="{{ t.acc }}">{{ sa_short(value) }}</button><span class="sa-of">/ {% if target_available and target %}{{ sa_short(target) }}{% else %}—{% endif %}</span></span>{% if cell_pct is not none %}<span class="sa-mini"><i style="width:{{ [cell_pct, 100]|min }}%;background:{{ '#FCA5A5' if cell_pct < timegone_pct else cell_color }}"></i><b style="left:{{ [timegone_pct, 100]|min }}%"></b></span>{% endif %}</span>{% endmacro %}
+    {% macro sa_cell(focus, value, target, dealer, salesman, depo, t, q=none) %}{% set cell_pct = (value * 100 / target) if (target_available and target) else none %}{% set cell_color = {'Device':'#A3E635','Macbook':'#60A5FA','ACC':'#C084FC'}.get(focus, '#0b2545') %}<span class="sa-cell"><span class="sa-cell-top"><button type="button" class="hybrid-achievement sales-exact-link" data-focus="{{ focus }}"{% if q %} data-kind="salesman" data-bo="{{ q.bo|int }}" data-bo-target="{{ q.bo_target|int }}" data-qvo="{{ q.qvo|int }}" data-qvo-target="{{ q.qvo_target|int }}"{% endif %} data-dealer="{{ dealer|e }}" data-salesman="{{ salesman|e }}" data-depo="{{ depo|e }}" data-device-target="{{ t.device_target }}" data-device-ach="{{ t.device }}" data-macbook-target="{{ t.macbook_target }}" data-macbook-ach="{{ t.macbook }}" data-acc-target="{{ t.acc_target }}" data-acc-ach="{{ t.acc }}">{{ sa_short(value) }}</button><span class="sa-of">/ {% if target_available and target %}{{ sa_short(target) }}{% else %}—{% endif %}</span></span>{% if cell_pct is not none %}<span class="sa-mini"><i style="width:{{ [cell_pct, 100]|min }}%;background:{{ '#FCA5A5' if cell_pct < timegone_pct else cell_color }}"></i><b style="left:{{ [timegone_pct, 100]|min }}%"></b></span>{% endif %}</span>{% endmacro %}
     {% if sales_rows %}<table class="hybrid-sales-table"><colgroup><col class="salesman"><col class="metric"><col class="metric"><col class="metric"><col class="total"><col class="sa-pct"><col class="proj-gap"><col class="proj-daily"><col class="proj-closing"><col class="proj-pct"></colgroup>
       <thead><tr><th>Salesman</th><th><span class="sa-head"><span class="hybrid-head hybrid-device"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2.5" width="10" height="19" rx="2"></rect></svg>Device</span><span class="sa-sub">Ach / Target</span></span></th><th><span class="sa-head"><span class="hybrid-head hybrid-mac"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="11" rx="1.5"></rect><path d="M2.5 19h19"></path></svg>MacBook</span><span class="sa-sub">Ach / Target</span></span></th><th><span class="sa-head"><span class="hybrid-head hybrid-acc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 13v-2a8 8 0 0 1 16 0v2"></path><rect x="3" y="12" width="4" height="7" rx="2"></rect><rect x="17" y="12" width="4" height="7" rx="2"></rect></svg>ACC</span><span class="sa-sub">Ach / Target</span></span></th><th><span class="sa-head"><span class="hybrid-head hybrid-total"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V9"></path><path d="M10 19V5"></path><path d="M16 19v-7"></path><path d="M22 19H2"></path></svg>Grand Total</span><span class="sa-sub">Ach / Target</span></span></th><th class="sa-pct-head">%</th><th class="proj-formula-th" role="button" tabindex="0" data-formula="gap" aria-haspopup="dialog"><span class="hybrid-proj-head proj-red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 7h14"></path><path d="M7 7 3 14h8L7 7Zm10 0-4 7h8l-4-7Z"></path></svg><span>Gap vs<br>Time Gone</span><span class="proj-info" aria-hidden="true">i</span></span></th><th class="proj-formula-th" role="button" tabindex="0" data-formula="daily" aria-haspopup="dialog"><span class="hybrid-proj-head proj-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16l5-5 4 4 7-8"></path><path d="M15 7h5v5"></path></svg><span>Target<br>Daily</span><span class="proj-info" aria-hidden="true">i</span></span></th><th class="proj-formula-th" role="button" tabindex="0" data-formula="closing" aria-haspopup="dialog"><span class="hybrid-proj-head proj-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"></path><path d="M5 5h10l-2 3 2 3H5"></path></svg><span>Est Closing</span><span class="proj-info" aria-hidden="true">i</span></span></th><th class="proj-formula-th" role="button" tabindex="0" data-formula="pct" aria-haspopup="dialog"><span class="hybrid-proj-head proj-red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"></circle><circle cx="12" cy="12" r="4"></circle><path d="M12 2v3M22 12h-3"></path></svg><span>Est %</span><span class="proj-info" aria-hidden="true">i</span></span></th></tr></thead>
       {% set sa_quality = {} %}{% for x in table %}{% set _ = sa_quality.update({x.salesman: x}) %}{% endfor %}
@@ -2149,13 +2187,17 @@ document.addEventListener('click',function(event){
 </div>
 
 <div id="dealerTargetModal" class="modal-backdrop-custom" aria-hidden="true">
-  <div class="modal-card-custom" style="width:min(820px,100%)">
+  <div class="modal-card-custom rd-capture" id="dealerTargetCapture" style="width:min(820px,100%)">
     <div class="modal-head-custom">
       <div>
         <h3 id="dealerTargetTitle">Dealer Sales Detail</h3>
         <p id="dealerTargetSubtitle"></p>
       </div>
-      <button type="button" class="modal-close-custom" id="dealerTargetClose">×</button>
+      <div class="rd-capture-tools" data-no-capture>
+        <button type="button" class="rd-cap-btn" data-capture="copy">⧉ Copy gambar</button>
+        <button type="button" class="rd-cap-btn" data-capture="jpg">⬇ Download JPG</button>
+        <button type="button" class="modal-close-custom" id="dealerTargetClose">×</button>
+      </div>
     </div>
 
     <div class="modal-body-custom">
@@ -2415,21 +2457,34 @@ document.addEventListener('click',function(event){
 
     let rows=[
       ['Device',deviceTarget,deviceAch],
-      ['Macbook',macTarget,macAch],
+      ['MacBook',macTarget,macAch],
       ['ACC',accTarget,accAch],
       ['TOTAL',totalTarget,totalAch]
     ];
     if(focus){
-      rows=rows.filter(function(row){return row[0]===focus;});
+      rows=rows.filter(function(row){return row[0].toLowerCase()===String(focus).toLowerCase();});
+    }
+    const capture=document.getElementById('dealerTargetCapture');
+    if(capture){
+      const base=(isSalesman?btn.dataset.salesman:(btn.dataset.dealer||'achievement'))||'achievement';
+      capture.dataset.captureName='achievement-'+(focus?focus+'-':'')+String(base).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+    }
+    let timeGone=null;
+    try{timeGone=Number(JSON.parse(document.getElementById('formula-data').textContent||'{}').timegone);}catch(e){}
+    const catClass={'Device':'rd-cat-device','MacBook':'rd-cat-mac','ACC':'rd-cat-acc'};
+    function pctCell(ach,target){
+      const txt=pctJs(ach,target);
+      if(!Number(target)||timeGone===null||Number.isNaN(timeGone))return txt;
+      return '<span class="'+(Number(ach)/Number(target)*100>=timeGone?'rd-ok':'rd-bad')+'">'+txt+'</span>';
     }
 
     dealerBody.innerHTML=rows.map(function(row){
       const isTotal=row[0]==='TOTAL';
       return '<tr class="'+(isTotal?'grand-total':'')+'">'+
-        '<td><strong>'+row[0]+'</strong></td>'+
+        '<td><strong class="'+(catClass[row[0]]||'')+'">'+row[0]+'</strong></td>'+
         '<td class="number">'+(Number(row[1]) ? rupiahExactJs(row[1]) : 'Not yet')+'</td>'+
         '<td class="number">'+rupiahExactJs(row[2])+'</td>'+
-        '<td class="center">'+pctJs(row[2],row[1])+'</td>'+
+        '<td class="center">'+pctCell(row[2],row[1])+'</td>'+
         '<td class="number">'+(Number(row[1]) ? rupiahExactJs(Math.max(Number(row[1])-Number(row[2]),0)) : 'Not yet')+'</td>'+
       '</tr>';
     }).join('');
@@ -2831,7 +2886,7 @@ document.addEventListener('click',function(event){
   document.addEventListener('keydown',function(e){
     if(e.key==='Escape'){
       closeModal();
-      closeDealerTargetModal();
+      closeDealerSalesModal();
     }
   });
 })();
@@ -3250,6 +3305,64 @@ document.addEventListener('click',function(event){
   document.getElementById('distClose').addEventListener('click', close);
   modal.addEventListener('click', e => { if (e.target === modal) close(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && modal.style.display === 'block') close(); });
+})();
+</script>
+
+<script>
+(function(){
+  // Copy gambar / Download JPG untuk pop-up Achievement per Depo dan Achievement Detail.
+  const reportDate={{ (latest_in_scope|date_id if latest_in_scope else '-')|tojson }};
+  function slug(v){return String(v||'achievement').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');}
+  async function render(source){
+    if(typeof window.html2canvas!=='function') throw new Error('html2canvas');
+    const stage=document.createElement('div');
+    stage.className='rd-stage';
+    stage.style.width=Math.max(760,Math.min(1100,source.getBoundingClientRect().width||900))+'px';
+    const clone=source.cloneNode(true);
+    clone.querySelectorAll('[data-no-capture]').forEach(function(el){el.remove();});
+    clone.removeAttribute('id');
+    stage.appendChild(clone);
+    const foot=document.createElement('div');
+    foot.className='rd-stage-foot';
+    foot.innerHTML='<span>Daily Monitoring Dashboard</span><span>Billing s/d '+reportDate+'</span>';
+    stage.appendChild(foot);
+    document.body.appendChild(stage);
+    try{
+      return await window.html2canvas(stage,{backgroundColor:'#ffffff',scale:2,useCORS:true,logging:false});
+    }finally{stage.remove();}
+  }
+  function flash(btn,text,ok){
+    const old=btn.dataset.label||btn.textContent;btn.dataset.label=old;
+    btn.textContent=text;btn.classList.toggle('done',!!ok);btn.disabled=false;
+    setTimeout(function(){btn.textContent=old;btn.classList.remove('done');},2200);
+  }
+  document.addEventListener('click',async function(e){
+    const btn=e.target.closest('[data-capture]');
+    if(!btn) return;
+    const source=btn.closest('.rd-capture');
+    if(!source) return;
+    const mode=btn.dataset.capture;
+    const name=slug(source.dataset.captureName)+'-'+slug(reportDate);
+    btn.disabled=true;btn.dataset.label=btn.dataset.label||btn.textContent;btn.textContent='Memproses...';
+    let canvas;
+    try{canvas=await render(source);}catch(err){flash(btn,'Gagal membuat gambar',false);return;}
+    if(mode==='jpg'){
+      const link=document.createElement('a');
+      link.download=name+'.jpg';
+      link.href=canvas.toDataURL('image/jpeg',0.93);
+      link.click();
+      flash(btn,'✓ JPG tersimpan',true);
+      return;
+    }
+    try{
+      if(!navigator.clipboard||!window.ClipboardItem||!window.isSecureContext) throw new Error('clipboard');
+      const blob=new Promise(function(resolve){canvas.toBlob(resolve,'image/png');});
+      await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);
+      flash(btn,'✓ Tersalin, paste di PPT',true);
+    }catch(err){
+      flash(btn,'Tidak bisa copy, pakai Download JPG',false);
+    }
+  });
 })();
 </script>
 {% endblock %}

@@ -3661,7 +3661,7 @@ def _dashboard_context_uncached():
     previous_mtd = {'sales': 0.0, 'device': 0.0, 'macbook': 0.0, 'acc': 0.0}
     mtd_growth = {key: None for key in previous_mtd}
     previous_mtd_by_depo = {}  # periode yang sama bulan lalu, per depo (kartu Achievement per Depo)
-    previous_device_by_day = {}  # Device bulan lalu per tanggal (grafik kartu Achievement)
+    previous_sales_by_day = {}  # Achievement bulan lalu per tanggal (grafik kartu Achievement)
     previous_cutoff = None
     if latest_in_scope:
         previous_end = start - timedelta(days=1)
@@ -3707,27 +3707,27 @@ def _dashboard_context_uncached():
                 previous_mtd['sales'] += amount
                 previous_mtd[row.category.lower() if row.category != 'ACC' else 'acc'] += amount
                 previous_mtd_by_depo[depo or 'Unmapped'] = previous_mtd_by_depo.get(depo or 'Unmapped', 0.0) + amount
-                if row.category == 'Device' and row.billing_date:
+                if row.billing_date:
                     day = row.billing_date.day
-                    previous_device_by_day[day] = previous_device_by_day.get(day, 0.0) + amount
+                    previous_sales_by_day[day] = previous_sales_by_day.get(day, 0.0) + amount
         for key, previous_value in previous_mtd.items():
             if previous_value != 0:
                 mtd_growth[key] = (cards[key] - previous_value) / previous_value * 100
 
-    # Grafik kartu Achievement: Device kumulatif per tanggal bulan ini vs bulan lalu
-    # (tanggal yang sama). Scope sama dengan kartu: billing salesman yang tampil.
+    # Grafik kartu Achievement: Achievement (Device + MacBook + ACC) kumulatif per tanggal,
+    # bulan ini vs bulan lalu (tanggal yang sama). Scope sama dengan kartu: billing salesman yang tampil.
     achievement_trend = None
     if latest_in_scope:
         trend_people = {row['salesman'] for row in table}
-        device_by_day = {}
+        sales_by_day = {}
         for r, owner, _trend_depo in scoped_billing:
-            if r.category == 'Device' and owner in trend_people and r.billing_date:
+            if r.category in ('Device', 'Macbook', 'ACC') and owner in trend_people and r.billing_date:
                 day = r.billing_date.day
-                device_by_day[day] = device_by_day.get(day, 0.0) + float(r.nett_amount or 0)
+                sales_by_day[day] = sales_by_day.get(day, 0.0) + float(r.nett_amount or 0)
         trend_current, trend_previous, run_current, run_previous = [], [], 0.0, 0.0
         for day in range(1, latest_in_scope.day + 1):
-            run_current += device_by_day.get(day, 0.0)
-            run_previous += previous_device_by_day.get(day, 0.0)
+            run_current += sales_by_day.get(day, 0.0)
+            run_previous += previous_sales_by_day.get(day, 0.0)
             trend_current.append(run_current)
             trend_previous.append(run_previous)
         achievement_trend = {
