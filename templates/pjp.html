@@ -175,7 +175,7 @@ display:flex;flex-direction:column;gap:14px;font-size:13px;line-height:1.45;colo
     <div class="today-top" id="tSummary"></div>
     <div class="panel"><div class="ph"><div><h2>Plan Kunjungan</h2><span class="hint" id="tHint"></span></div></div>
       <div class="pb"><div class="cards" id="tCards"></div></div></div>
-    <div class="panel"><div class="ph"><div><h2>Belum Dikunjungi Minggu Ini</h2><span class="hint">Plan hari sebelumnya di minggu ini yang belum di-visit. Kalau disusul, tercatat sebagai Pindah hari.</span></div></div>
+    <div class="panel"><div class="ph"><div><h2>Belum Dikunjungi Minggu Ini</h2><span class="hint">Plan hari sebelumnya di minggu ini yang belum di-visit. Kalau disusul di hari lain, tercatat sebagai Di luar plan dan plan aslinya tetap Terlewat.</span></div></div>
       <div class="pb"><div class="cards" id="tCatch"></div></div></div>
   </section>
 
@@ -211,10 +211,11 @@ display:flex;flex-direction:column;gap:14px;font-size:13px;line-height:1.45;colo
       <div class="chips"><input type="text" class="search" id="logSearch" placeholder="Cari dealer…"><span id="logChips" class="chips"><button class="chip active" data-v="ALL">Semua</button><button class="chip" data-v="Visit">Visit</button><button class="chip" data-v="Call">Call</button></span></div></div>
       <div class="ts"><table class="pt" id="tbLog"></table></div></div>
 
-    <div class="panel"><div class="ph"><div><h2>Plan Terlewat</h2><span class="hint">Plan yang tidak di-visit tepat di tanggalnya (hari cuti/sakit/izin tidak termasuk). Pindah hari dan "Hanya call" tetap terhitung tidak patuh.</span></div></div>
+    <div class="panel"><div class="ph"><div><h2>Plan Terlewat</h2><span class="hint">Plan yang tidak di-visit tepat di tanggalnya (hari cuti/sakit/izin tidak termasuk). Visit di hari lain tercatat Di luar plan dan tidak menutup plan; "Hanya call" tetap tidak patuh.</span></div></div>
       <div class="ts"><table class="pt" id="tbMissed"></table></div></div>
 
-    <div class="panel"><div class="ph"><div><h2>Kualitas Check-in</h2><span class="hint">Hanya baris bermasalah. Tetap dihitung, hanya ditandai untuk dicek.</span></div></div>
+    <div class="panel"><div class="ph"><div><h2>Kualitas Check-in</h2><span class="hint">Hanya baris bermasalah. Tetap dihitung, hanya ditandai untuk dicek.</span></div>
+      <div class="btns"><button class="btn blue sm" id="qJpg" onclick="PJP.qualJPG()">Copy JPG</button><button class="btn sm" onclick="PJP.qualWA()">Copy teks WA</button></div></div>
       <div class="ts"><table class="pt" id="tbQual"></table></div></div>
   </section>
 
@@ -280,11 +281,10 @@ function build() {
     const k = m.s + "|" + d, ex = leave.get(k);
     if (ex) { if (!ex.src.includes("Input admin")) ex.src.push("Input admin"); ex.k = m.k; ex.id = m.id; ex.j = m.j; } else leave.set(k, { j: m.j, src: ["Input admin"], k: m.k, id: m.id }); } });
 
-  const planDay = new Map(), planWeek = new Map(), freq = {};
+  const planDay = new Map(), freq = {};
   DATA.plans.forEach(p => {
-    const k = p.s + "|" + p.d, w = p.s + "|" + weekStart(p.d);
+    const k = p.s + "|" + p.d;
     (planDay.get(k) || planDay.set(k, new Set()).get(k)).add(p.bp);
-    (planWeek.get(w) || planWeek.set(w, new Set()).get(w)).add(p.bp);
     freq[p.s + "|" + p.bp] = p.f;
   });
 
@@ -296,7 +296,8 @@ function build() {
     else {
       const f = firstV.get(key);
       const planned = planDay.get(v.s + "|" + v.d)?.has(v.bp);
-      const type = f ? "Check-in tambahan" : planned ? "Sesuai plan" : planWeek.get(v.s + "|" + weekStart(v.d))?.has(v.bp) ? "Pindah hari" : "Di luar plan";
+      // Visit ke dealer yang tidak ada di plan HARI ITU = Di luar plan (ad hoc), lebih awal maupun lebih lambat dari plan.
+      const type = f ? "Check-in tambahan" : planned ? "Sesuai plan" : "Di luar plan";
       c = { ...base, type, diff: f && v.t && f.t ? toMin(v.t) - toMin(f.t) : null, first: f };
       if (!f) firstV.set(key, c);
     }
@@ -308,18 +309,6 @@ function build() {
     c.flags = fl; CHK.push(c);
   });
 
-  // Pasangkan tiap visit "Pindah hari" ke SATU plan dealer itu di minggu yang sama yang tidak di-visit
-  // di tanggalnya (tanggal plan terdekat). Visit yang sudah memenuhi plan harinya tidak dipakai ulang.
-  const movedFor = new Map();
-  [...firstV.values()].filter(x => x.type === "Pindah hari").sort((a, b) => (a.d + a.t).localeCompare(b.d + b.t)).forEach(x => {
-    const cand = DATA.plans.filter(p => p.s === x.s && p.bp === x.bp && p.d !== x.d && weekStart(p.d) === weekStart(x.d)
-      && !firstV.has(p.s + "|" + p.d + "|" + p.bp) && !leave.has(p.s + "|" + p.d) && !movedFor.has(p.s + "|" + p.d + "|" + p.bp))
-      .sort((a, b) => Math.abs(parse(a.d) - parse(x.d)) - Math.abs(parse(b.d) - parse(x.d)));
-    if (cand.length) movedFor.set(cand[0].s + "|" + cand[0].d + "|" + cand[0].bp, x);
-  });
-  // Visit ke dealer yang tidak ada di plan hari itu dan tidak menggantikan plan mana pun = Di luar plan.
-  const pairedVisits = new Set(movedFor.values());
-  CHK.forEach(c => { if (c.type === "Pindah hari" && !pairedVisits.has(c)) c.type = "Di luar plan"; });
   // EC: billing salesman yang sama ke dealer yang sama, H+0 s/d H+6.
   const mkUnit = c => { let lag = null, amt = 0;
     for (let h = 0; h <= 6; h++) { const a = DATA.bills[c.s + "|" + c.bp + "|" + addDays(c.d, h)]; if (a) { lag = h; amt = a; break; } }
@@ -328,12 +317,10 @@ function build() {
 
   const PLANS = DATA.plans.map(p => {
     const k = p.s + "|" + p.d + "|" + p.bp, lv = leave.get(p.s + "|" + p.d), v = firstV.get(k), c = firstC.get(k);
-    // Patuh hanya jika di-visit tepat di tanggal plan. Visit ke dealer yang sama di hari lain
-    // pada minggu yang sama = Pindah hari (tidak patuh), langsung dihitung walau tanggal plan belum lewat.
-    const moved = v || lv ? null : movedFor.get(k) || null;
-    const status = lv ? "Cuti/sakit" : v ? "Terlaksana" : moved ? "Pindah hari" : p.d > ASOF ? "Akan datang" : c ? "Hanya call" : "Terlewat";
-    const cd = status === "Pindah hari" && p.d > ASOF ? moved.d : p.d; // tanggal dihitung
-    return { ...p, key: k, cd, sales: p.s, dealer: DEALER[p.bp] || p.bp, status, visit: v, call: c, moved, sameWeek: !!moved };
+    // Plan dinilai hanya dari tanggal plan: di-visit di tanggal itu = Terlaksana, tidak = Terlewat.
+    // Plan yang tanggalnya belum masuk data (lewat dari ASOF) = Akan datang, tidak dihitung.
+    const status = lv ? "Cuti/sakit" : v ? "Terlaksana" : p.d > ASOF ? "Akan datang" : c ? "Hanya call" : "Terlewat";
+    return { ...p, key: k, cd: p.d, sales: p.s, dealer: DEALER[p.bp] || p.bp, status, visit: v, call: c };
   });
   M = { leave, planDay, freq, CHK, firstV, firstC, UNITS, PLANS };
 }
@@ -354,12 +341,12 @@ function priority(s, bp) {
 const PR_RANK = { Urgent: 0, Tinggi: 1, Evaluasi: 2, Normal: 3, Tercapai: 4 };
 const prBadge = p => `<span class="badge ${{ Urgent: "r", Tinggi: "o", Evaluasi: "a", Tercapai: "g", Normal: "n" }[p]}">${p}</span>`;
 const actBadge = a => `<span class="badge ${a === "Visit" ? "b" : "v"}">${a}</span>`;
-const typeBadge = t => `<span class="badge ${{ "Sesuai plan": "g", "Pindah hari": "b", "Di luar plan": "a", "Check-in tambahan": "n", Call: "v" }[t]}">${t}</span>`;
+const typeBadge = t => `<span class="badge ${{ "Sesuai plan": "g", "Di luar plan": "a", "Check-in tambahan": "n", Call: "v" }[t]}">${t}</span>`;
 const compColor = v => v == null ? "#94a3b8" : v >= 75 ? "#16a34a" : v < 50 ? "#dc2626" : "#f59e0b";
 const miniBar = v => `<span class="mini"><b class="num" style="color:${compColor(v)}">${fPct(v)}</b><span class="track"><i style="width:${Math.min(v || 0, 100)}%;background:${compColor(v)}"></i></span></span>`;
 const ecBadge = v => v == null ? `<span class="zero">–</span>` : `<span class="badge ${v >= 50 ? "g" : "r"}">${fPct(v)}</span>`;
 const depoBadge = d => d ? `<span class="badge n">${esc(d)}</span>` : `<span class="zero">–</span>`;
-const statusBadge = s => `<span class="badge ${{ Terlaksana: "g", Terlewat: "r", "Pindah hari": "o", "Hanya call": "v", "Cuti/sakit": "n", "Akan datang": "n" }[s]}">${s}</span>`;
+const statusBadge = s => `<span class="badge ${{ Terlaksana: "g", Terlewat: "r", "Hanya call": "v", "Cuti/sakit": "n", "Akan datang": "n" }[s]}">${s}</span>`;
 
 // ---------------- generic table ----------------
 const SORT = {};
@@ -397,9 +384,9 @@ function metrics(ids, r, depo) {
   const chk = M.CHK.filter(c => I.has(c.s) && dOk(c.depo) && inR(c.d, r)), vis = chk.filter(c => c.a === "Visit"), cal = chk.filter(c => c.a === "Call");
   const units = M.UNITS.filter(u => I.has(u.s) && dOk(u.depo) && inR(u.d, r)), uV = units.filter(u => u.a === "Visit"), uC = units.filter(u => u.a === "Call");
   const leave = [...M.leave.keys()].filter(k => { const [s, d] = k.split("|"); return I.has(s) && inR(d, r); }).length;
-  return { plan: plans.length, done, missed: plans.length - done, onlyCall: plans.filter(p => p.status === "Hanya call").length, movedPlan: plans.filter(p => p.status === "Pindah hari").length, comp: pct(done, plans.length),
+  return { plan: plans.length, done, missed: plans.length - done, onlyCall: plans.filter(p => p.status === "Hanya call").length, comp: pct(done, plans.length),
     visit: vis.length, call: cal.length, extra: vis.filter(c => c.type === "Check-in tambahan").length,
-    pindah: vis.filter(c => c.type === "Pindah hari").length, luar: vis.filter(c => c.type === "Di luar plan").length, leave,
+    luar: vis.filter(c => c.type === "Di luar plan").length, leave,
     uV, uC, ecV: uV.filter(u => u.ecSame).length, ecC: uC.filter(u => u.ecSame).length,
     ecVp: pct(uV.filter(u => u.ecSame).length, uV.length), ecCp: pct(uC.filter(u => u.ecSame).length, uC.length),
     ecWeekV: uV.filter(u => u.ecWeek).length, sales: units.filter(u => u.ecSame).reduce((a, u) => a + u.amt, 0), chk };
@@ -425,10 +412,10 @@ function renderMon() {
   const ecB = m.ecVp == null ? "" : m.ecVp >= 50 ? '<span class="badge g">Capai target</span>' : '<span class="badge r">Di bawah 50%</span>';
   $("kpis").innerHTML =
     kpi("check", "#dcfce7", "#15803d", `<span title="Hanya kunjungan sesuai hari plan" style="cursor:help">Kepatuhan PJP <span class="zero">ⓘ</span></span>`, `<span style="color:${compColor(m.comp)}">${fPct(m.comp)}</span>`, `${fInt(m.done)} dari ${fInt(m.plan)} plan (Visit)`, compB, { v: m.comp, c: compColor(m.comp) }) +
-    kpi("pin", "#eaf2ff", "#1769e8", "Visit", fInt(m.visit), `Pindah hari ${m.pindah} · luar plan ${m.luar}`) +
+    kpi("pin", "#eaf2ff", "#1769e8", "Visit", fInt(m.visit), `Di luar plan ${m.luar}`) +
     kpi("phone", "#ede9fe", "#7c3aed", "Call", fInt(m.call), `EC Call ${fPct(m.ecCp)} · tidak dihitung PJP`) +
     kpi("target", "#fee2e2", "#b91c1c", "EC Visit hari sama", `<span style="color:${(m.ecVp ?? 0) >= 50 ? "#15803d" : "#b91c1c"}">${fPct(m.ecVp)}</span>`, `${m.ecV} dari ${m.uV.length} dealer · target 50%`, ecB, { v: m.ecVp, c: (m.ecVp ?? 0) >= 50 ? "#16a34a" : "#dc2626" }) +
-    kpi("cal", "#ffedd5", "#c2410c", "Plan terlewat", `<span style="color:${m.missed ? "#c2410c" : "inherit"}">${fInt(m.missed)}</span>`, `Pindah hari ${m.movedPlan} · hanya call ${m.onlyCall} · cuti/sakit ${m.leave} hari`) +
+    kpi("cal", "#ffedd5", "#c2410c", "Plan terlewat", `<span style="color:${m.missed ? "#c2410c" : "inherit"}">${fInt(m.missed)}</span>`, `Hanya call ${m.onlyCall} · cuti/sakit ${m.leave} hari`) +
     kpi("bar", "#eaf2ff", "#0b2545", "Sales dari EC", fRpS(m.sales), `EC Visit minggu sama: ${m.ecWeekV} dealer`);
 
   const rows = scopeSales().map(s => ({ id: s.id, name: s.name, depo: depoSel() === "ALL" ? s.depos.join(", ") : depoSel(), ...metrics([s.id], r) }));
@@ -437,13 +424,13 @@ function renderMon() {
     { k: "depo", h: "Depo", f: x => depoBadge(x.depo) },
     { k: "plan", h: "Plan", cls: "right num gl" }, { k: "done", h: "Terlaksana", cls: "right num" }, { k: "missed", h: "Terlewat", cls: "right num" },
     { k: "comp", h: '<span title="Hanya kunjungan sesuai hari plan">Kepatuhan ⓘ</span>', f: x => miniBar(x.comp) },
-    { k: "visit", h: "Visit", cls: "right num gl" }, { k: "extra", h: "Check-in tambahan", cls: "right num" }, { k: "pindah", h: "Pindah hari", cls: "right num" }, { k: "luar", h: "Di luar plan", cls: "right num" },
+    { k: "visit", h: "Visit", cls: "right num gl" }, { k: "extra", h: "Check-in tambahan", cls: "right num" }, { k: "luar", h: "Di luar plan", cls: "right num" },
     { k: "call", h: "Call", cls: "right num gl" }, { k: "ecC", h: "EC Call", cls: "right num" }, { k: "ecCp", h: "% EC Call", cls: "right", f: x => ecBadge(x.ecCp) },
     { k: "ecV", h: "EC Visit", cls: "right num gl" }, { k: "ecVp", h: "% EC Visit", cls: "right", f: x => ecBadge(x.ecVp) }, { k: "sales", h: "Sales EC", cls: "right num", f: x => x.sales ? fRp(x.sales) : `<span class="zero">Rp 0</span>` },
     { k: "leave", h: "Cuti/sakit", cls: "right num gl", f: x => x.leave ? `<span class="badge v">${x.leave} hari</span>` : `<span class="zero">0</span>` },
   ], rows, { k: "comp", dir: "asc" },
   x => `class="clk ${x.comp != null && x.comp < 50 ? "alert" : ""} ${S.sel === x.id ? "sel" : ""}" onclick="PJP.selSales(${esc(JSON.stringify(x.id))})"`,
-  [["", 2], ["PJP (Visit)", 4, "gl"], ["Aktivitas Visit", 4, "gl"], ["Call (di luar PJP)", 3, "gl"], ["Efektivitas", 3, "gl"], ["Absensi", 1, "gl"]]);
+  [["", 2], ["PJP (Visit)", 4, "gl"], ["Aktivitas Visit", 3, "gl"], ["Call (di luar PJP)", 3, "gl"], ["Efektivitas", 3, "gl"], ["Absensi", 1, "gl"]]);
   renderDetail(r);
 
   const depos = [...new Set(scopeSales().flatMap(s => s.depos))].filter(depoOk);
@@ -468,7 +455,7 @@ function renderMon() {
       <td><div class="ecbar"><b class="num" style="color:${col}">${p == null ? "–" : Math.round(p) + "%"}</b><span class="track"><i style="width:${Math.min(p || 0, 100)}%;background:${color || (p >= 50 ? "#16a34a" : "#dc2626")}"></i><em></em></span>${tag}</div></td></tr>`; };
   const byType = t => m.uV.filter(u => u.type === t);
   $("tbEC").innerHTML = `<thead><tr><th>Jenis kunjungan</th><th class="right">Dealer dikunjungi</th><th class="right">Langsung order</th><th style="width:44%">Hasil</th></tr></thead><tbody>
-    ${ecRow("Visit sesuai plan", "", byType("Sesuai plan"))}${ecRow("Visit pindah hari", "", byType("Pindah hari"))}${ecRow("Visit di luar plan", "", byType("Di luar plan"))}
+    ${ecRow("Visit sesuai plan", "", byType("Sesuai plan"))}${ecRow("Visit di luar plan", "", byType("Di luar plan"))}
     ${ecRow("Call", "di luar PJP", m.uC, "#7c3aed")}</tbody><tfoot>${ecRow("Total visit", "", m.uV)}</tfoot>`;
 
   // Kunjungan ke Order: jarak hari dari visit ke order (H+0 s/d H+6)
@@ -556,15 +543,85 @@ function renderLog() {
 
 function renderMissed(r) {
   const ids = new Set(scopeSales().map(s => s.id));
-  const rows = M.PLANS.filter(p => ["Terlewat", "Hanya call", "Pindah hari"].includes(p.status) && ids.has(p.s) && depoOk(p.depo) && inR(p.cd, r))
+  const rows = M.PLANS.filter(p => ["Terlewat", "Hanya call"].includes(p.status) && ids.has(p.s) && depoOk(p.depo) && inR(p.cd, r))
     .map(p => { const i = dealerInfo(p.s, p.bp); return { ...p, st: i.qvo ? "BO + QVO" : i.bo ? "BO" : "Belum BO", pr: priority(p.s, p.bp).p }; });
   table("tbMissed", [
     { k: "d", h: "Tanggal", f: x => fDate(x.d) }, { k: "sales", h: "Salesman" }, { k: "depo", h: "Depo", f: x => depoBadge(x.depo) },
     { k: "dealer", h: "Dealer", f: x => `<b>${esc(x.dealer)}</b>` }, { k: "f", h: "Frek.", cls: "center" },
-    { k: "status", h: "Keterangan", f: x => x.status === "Pindah hari" ? `<span class="badge o">Pindah hari (visit ${fDateS(x.moved.d)})</span>` : x.status === "Hanya call" ? `<span class="badge v">Hanya call ${x.call.t}</span>` : `<span class="badge r">Tidak ada aktivitas</span>` },
+    { k: "status", h: "Keterangan", f: x => x.status === "Hanya call" ? `<span class="badge v">Hanya call ${x.call.t}</span>` : `<span class="badge r">Tidak ada aktivitas</span>` },
     { k: "st", h: "Status BO/QVO", cls: "center", f: x => `<span class="badge ${x.st === "BO + QVO" ? "g" : x.st === "BO" ? "b" : "n"}">${x.st}</span>` },
     { k: "pr", h: "Prioritas", v: x => PR_RANK[x.pr], f: x => prBadge(x.pr) },
   ], rows, { k: "d", dir: "desc" });
+}
+
+// ---- Share Kualitas Check-in (hanya flag merah & kuning) ----
+function qualShareRows() {
+  const r = range(), ids = new Set(scopeSales().map(s => s.id));
+  const rank = c => c.flags.some(f => f[1] === "r") ? 0 : 1;
+  const rows = M.CHK.filter(c => ids.has(c.s) && depoOk(c.depo) && inR(c.d, r) && c.flags.some(f => f[1] === "r" || f[1] === "a"))
+    .map(c => ({ ...c, fl: c.flags.filter(f => f[1] === "r" || f[1] === "a") }))
+    .sort((a, b) => a.s.localeCompare(b.s) || rank(a) - rank(b) || (b.d + b.t).localeCompare(a.d + a.t));
+  const scope = [depoSel() === "ALL" ? "Semua depo" : "Depo " + depoSel(), $("mSales").value === "ALL" ? "Semua salesman" : $("mSales").value].join(" · ");
+  return { r, rows, scope };
+}
+const durTxt = x => x.dur == null ? "–" : x.dur >= 60 ? `${Math.floor(x.dur / 60)} jam ${Math.round(x.dur % 60)} mnt` : `${fInt(x.dur)} mnt`;
+const coTxt = x => x.o ? `${x.od && x.od !== x.d ? fDateS(x.od) + " " : ""}${x.o}` : "–";
+function qualWA() {
+  const { r, rows, scope } = qualShareRows();
+  if (!rows.length) { toast("Tidak ada check-in bermasalah pada filter ini"); return; }
+  let t = `*Kualitas Check-in*\n${r.label}\n${scope}\n`, cur = null;
+  rows.forEach(x => {
+    if (x.s !== cur) { cur = x.s; t += `\n*${x.s}*\n`; }
+    t += `${x.fl.some(f => f[1] === "r") ? "🔴" : "🟡"} ${x.dealer} — ${x.fl.map(f => f[0]).join(", ")}\n   ${fDateS(x.d)} · in ${x.t || "–"} · out ${coTxt(x)} · ${durTxt(x)}${x.diff != null ? ` · selisih ${x.diff} mnt` : ""}\n`;
+  });
+  const ok = () => toast("Teks sudah dicopy, tinggal paste di WhatsApp");
+  if (navigator.clipboard?.writeText) navigator.clipboard.writeText(t.trim()).then(ok, () => fallbackCopy(t.trim(), ok)); else fallbackCopy(t.trim(), ok);
+}
+function loadH2C() {
+  if (window.html2canvas) return Promise.resolve(window.html2canvas);
+  return new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js";
+    sc.onload = () => ok(window.html2canvas); sc.onerror = () => no(new Error("html2canvas gagal dimuat")); document.head.appendChild(sc); });
+}
+async function qualJPG() {
+  const { r, rows, scope } = qualShareRows();
+  if (!rows.length) { toast("Tidak ada check-in bermasalah pada filter ini"); return; }
+  const btn = $("qJpg"), old = btn.textContent; btn.disabled = true; btn.textContent = "Membuat gambar…";
+  const box = document.createElement("div");
+  box.style.cssText = "position:fixed;left:-10000px;top:0;width:760px;background:#fff;padding:22px;font:13px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#0f172a";
+  const th = "text-align:left;padding:7px 8px;background:#f1f5f9;color:#475569;font-size:11px;text-transform:uppercase;font-weight:800;border-bottom:1px solid #cbd5e1";
+  const td = "padding:7px 8px;border-bottom:1px solid #e5e7eb;vertical-align:top";
+  const badge = ([t, c]) => `<span style="display:inline-block;margin:1px 3px 1px 0;padding:2px 7px;border-radius:99px;font-size:10.5px;font-weight:800;${c === "r" ? "background:#fee2e2;color:#b91c1c" : "background:#fef3c7;color:#b45309"}">${esc(t)}</span>`;
+  const red = rows.filter(x => x.fl.some(f => f[1] === "r")).length;
+  let html = `<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:12px"><div><div style="font-size:20px;font-weight:900;color:#0b2545">Kualitas Check-in</div>
+    <div style="color:#64748b;font-size:12px">${esc(r.label)} · ${esc(scope)}</div></div>
+    <div style="text-align:right;font-size:12px;color:#475569"><b style="color:#b91c1c">${red}</b> merah · <b style="color:#b45309">${rows.length - red}</b> kuning</div></div>`;
+  const sales = [...new Set(rows.map(x => x.s))];
+  sales.forEach(sn => {
+    html += `<div style="font-weight:800;color:#0b2545;margin:10px 0 4px">${esc(sn)}</div><table style="width:100%;border-collapse:collapse;font-size:12px">
+      <tr><th style="${th}">Status</th><th style="${th}">Dealer</th><th style="${th}">Check-in</th><th style="${th}">Check-out</th><th style="${th};text-align:right">Selisih</th><th style="${th};text-align:right">Durasi</th></tr>`;
+    rows.filter(x => x.s === sn).forEach(x => {
+      const bg = x.fl.some(f => f[1] === "r") ? "#fef2f2" : "#fff";
+      html += `<tr style="background:${bg}"><td style="${td}">${x.fl.map(badge).join("")}</td><td style="${td};font-weight:700">${esc(x.dealer)}</td>
+        <td style="${td};white-space:nowrap">${fDateS(x.d)} · ${x.t || "–"}</td><td style="${td};white-space:nowrap">${coTxt(x)}</td>
+        <td style="${td};text-align:right;white-space:nowrap">${x.diff != null ? x.diff + " mnt" : "–"}</td><td style="${td};text-align:right;white-space:nowrap">${durTxt(x)}</td></tr>`;
+    });
+    html += `</table>`;
+  });
+  html += `<div style="margin-top:10px;color:#94a3b8;font-size:10.5px">Daily Monitoring Dashboard · PJP · ${fDate(TODAY)}</div>`;
+  box.innerHTML = html; document.body.appendChild(box);
+  try {
+    const h2c = await loadH2C();
+    const canvas = await h2c(box, { scale: 2, backgroundColor: "#ffffff", logging: false });
+    const fname = `Kualitas Check-in ${r.a}${r.a !== r.b ? " sd " + r.b : ""}.jpg`;
+    let copied = false;
+    if (navigator.clipboard?.write && window.ClipboardItem) {
+      // Clipboard browser hanya menerima PNG; saat di-paste ke WhatsApp tetap jadi gambar.
+      try { const png = await new Promise(ok => canvas.toBlob(ok, "image/png")); await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]); copied = true; } catch (e) {}
+    }
+    if (copied) toast("Gambar sudah dicopy, tinggal paste di WhatsApp");
+    else { const a = document.createElement("a"); a.href = canvas.toDataURL("image/jpeg", 0.92); a.download = fname; a.click(); toast("Browser tidak izinkan copy gambar — file JPG diunduh"); }
+  } catch (e) { toast("Gagal membuat gambar: " + e.message); }
+  finally { box.remove(); btn.disabled = false; btn.textContent = old; }
 }
 
 function renderQual(r) {
@@ -592,7 +649,6 @@ function dealerCard(p, opts = {}) {
   let st;
   if (p.status === "Cuti/sakit") st = '<span class="badge n">Cuti/sakit</span>';
   else if (done) st = `<span class="badge g">✓ Visit ${done.t}</span>`;
-  else if (p.moved) st = `<span class="badge o">Pindah hari (visit ${fDateS(p.moved.d)})</span>`;
   else if (p.call) st = `<span class="badge v">Hanya call ${p.call.t}</span>`;
   else if (p.d < ASOF || (p.d === ASOF && p.d < TODAY)) st = '<span class="badge r">Terlewat</span>';
   else st = '<span class="badge n">Belum</span>';
@@ -700,7 +756,7 @@ $("tDate").onchange = () => goDate($("tDate").value);
 document.querySelectorAll("#tQuick button").forEach(b => b.onclick = () => goDate(b.dataset.q === "0" ? TODAY : nextWorkday(TODAY)));
 S.view = ["today", "mon", "leave"].includes(INIT_TAB) ? INIT_TAB : (IS_ADMIN ? "mon" : "today");
 render();
-return { selSales, copyWA, editLeave, delLeave, resetLeave, view: () => S.view };
+return { selSales, copyWA, qualWA, qualJPG, editLeave, delLeave, resetLeave, view: () => S.view };
 })();
 {% endraw %}</script>
 {% endblock %}
