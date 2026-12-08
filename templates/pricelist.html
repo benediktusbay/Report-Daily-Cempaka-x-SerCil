@@ -233,6 +233,26 @@ body.price-customer .price-table.pl2 th.c-cap{width:55%}
   .pl-copy .price-btn.copy.pl-copy-caret{flex:0 0 auto;width:auto}
   .pl-toolbar .pl-mode{flex:1}
 }
+/* v4 (desktop): kartu & panel ringkas, judul tabel rata tengah */
+@media(min-width:721px){
+  .pl-top{grid-template-columns:minmax(0,1fr) 330px;align-items:stretch}
+  .pl-cats .price-tab{flex-direction:row;justify-content:flex-start;gap:12px;padding:10px 14px;font-size:15px;white-space:nowrap}
+  .pl-cats .price-tab.active{padding:9px 13px}
+  .pl-cat-img,.pl-cat-icon{width:56px;flex:0 0 56px;max-width:none;font-size:26px}
+  .pl-sum{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0;border:0;background:transparent}
+  .pl-sum.single{grid-template-columns:1fr}
+  .pl-sum-row,.pl-sum-row+.pl-sum-row{gap:8px;padding:6px 10px;border:1px solid #e2e8f0;border-radius:10px;background:#fff}
+  .pl-sum-row:hover{background:#f8fafc}
+  .pl-sum-ic{flex:0 0 24px;width:24px;height:24px;font-size:11px}
+  .pl-sum-n{order:1;font-size:17px}.pl-sum-n small{display:none}
+  .pl-sum-t{order:2;flex:1;font-size:12px;font-weight:700;color:#475569}
+  .pl-sum-full{display:none}.pl-sum-short{display:inline}
+  .pl-sum-row.sel,.pl-sum-row.sel.up{background:#fff}
+  .pl-sum-row.sel{box-shadow:inset 0 0 0 2px #0b3765}.pl-sum-row.sel.up{box-shadow:inset 0 0 0 2px #c81e1e}
+  .price-table.pl2 th.c-stp,.price-table.pl2 th.c-srp,.price-table.pl2 th.c-margin,.price-table.pl2 th.c-note{text-align:center;padding-left:12px;padding-right:12px}
+  .price-table.pl2 td.c-stp,.price-table.pl2 td.c-srp,.price-table.pl2 td.c-margin{text-align:right;padding-right:clamp(12px,4.5%,64px)}
+  .price-table.pl2 td.c-note{text-align:right;padding-left:12px;padding-right:clamp(12px,5%,72px)}
+}
 </style>
 {% endblock %}
 
@@ -343,7 +363,7 @@ body.price-customer .price-table.pl2 th.c-cap{width:55%}
 
 <div class="card price-table-wrap">
   <table class="price-table pl2 {% if session.get('role') == 'admin' %}price-table-admin{% endif %}">
-    <thead><tr><th class="c-cap" id="priceFirstHead">Kapasitas</th><th class="num c-stp dealer-only">STP</th><th class="num c-srp">SRP</th><th class="num c-margin dealer-only">Margin</th><th class="price-note-col c-note dealer-only">Perubahan <small>STP / SRP</small></th>{% if session.get('role') == 'admin' %}<th class="price-actions c-act"><span class="sr-only">Aksi</span></th>{% endif %}</tr></thead>
+    <thead><tr><th class="c-cap" id="priceFirstHead">Type</th><th class="num c-stp dealer-only">STP</th><th class="num c-srp">SRP</th><th class="num c-margin dealer-only">Margin</th><th class="price-note-col c-note dealer-only">Perubahan STP / SRP</th>{% if session.get('role') == 'admin' %}<th class="price-actions c-act"><span class="sr-only">Aksi</span></th>{% endif %}</tr></thead>
     <tbody id="priceTableBody"></tbody>
   </table>
 </div>
@@ -515,7 +535,7 @@ body.price-customer .price-table.pl2 th.c-cap{width:55%}
     ['up','▲','Harga Naik','Naik'],
     ['down','▼','Harga Turun','Turun'],
     ['new','★','Produk Baru','Baru'],
-    ['active','🏷','Promo Aktif','Promo']
+    ['active','<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M2 12.6V4a2 2 0 0 1 2-2h8.6a2 2 0 0 1 1.4.6l7.4 7.4a2 2 0 0 1 0 2.8l-8.6 8.6a2 2 0 0 1-2.8 0L2.6 14A2 2 0 0 1 2 12.6zM7.5 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"/></svg>','Promo Aktif','Promo']
   ];
   function renderFilters(){
     const rows=data[active]||[];
@@ -547,9 +567,9 @@ body.price-customer .price-table.pl2 th.c-cap{width:55%}
     document.getElementById('priceCopy').textContent=rows.length===all.length?'Copy untuk WhatsApp':'Copy '+rows.length+' produk';
     const copyHint=document.getElementById('priceCopyMenuHint');
     if(copyHint)copyHint.textContent=({iphone:'iPhone',mac:'MacBook',ipad:'iPad',acc:'ACC'}[active]||active)+' · ikut filter yang aktif';
-    if(!rows.length){firstHead.textContent='Kapasitas';body.innerHTML='<tr><td colspan="'+cols()+'" class="price-empty">'+(all.length?'Tidak ada produk yang cocok dengan filter.':'Belum ada pricelist untuk kategori ini.')+'</td></tr>';groupsShown=[];return;}
+    if(!rows.length){firstHead.textContent='Type';body.innerHTML='<tr><td colspan="'+cols()+'" class="price-empty">'+(all.length?'Tidak ada produk yang cocok dengan filter.':'Belum ada pricelist untuk kategori ini.')+'</td></tr>';groupsShown=[];return;}
     const groups=buildGroups(rows);groupsShown=groups;
-    firstHead.textContent=groups.every(g=>g.series)?'Kapasitas':(groups.some(g=>g.series)?'Kapasitas / Model':'Model');
+    firstHead.textContent='Type';
     body.innerHTML=groups.map((g,i)=>{
       let html='';
       if(g.series){
@@ -664,7 +684,7 @@ body.price-customer .price-table.pl2 th.c-cap{width:55%}
     const top=P+HEAD+32,tableH=TH+g.items.length*ROW,left=P,right=W-P;
     ctx.save();roundRect(ctx,left,top,right-left,tableH,20);ctx.clip();
     ctx.fillStyle='#0b3765';ctx.fillRect(left,top,right-left,TH);
-    const cols=dealer?[['Kapasitas',left+30,'left'],['STP',right-330,'right'],['SRP',right-30,'right']]:[['Kapasitas',left+30,'left'],['SRP',right-30,'right']];
+    const cols=dealer?[['Type',left+30,'left'],['STP',right-330,'right'],['SRP',right-30,'right']]:[['Type',left+30,'left'],['SRP',right-30,'right']];
     ctx.font='800 22px '+JPG_FONT;ctx.fillStyle='#fff';
     cols.forEach(c=>{ctx.textAlign=c[2];ctx.fillText(c[0].toUpperCase(),c[1],top+TH/2);});
     g.items.forEach((item,i)=>{
