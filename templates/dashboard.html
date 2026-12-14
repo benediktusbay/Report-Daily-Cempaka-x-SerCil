@@ -1287,6 +1287,23 @@ button.rd-tile{cursor:pointer}button.rd-tile:hover{box-shadow:inset 0 0 0 1px #D
 .rd-stage table{min-width:0!important}
 .rd-stage-foot{display:flex;justify-content:space-between;margin-top:16px;padding-top:10px;border-top:1px solid #E4E4E7;font-size:12px;color:#71717A}
 @media(max-width:768px){.rd-capture-tools .rd-cap-btn{padding:6px 9px;font-size:11px}}
+/* Bar tipis + angka di luar bar; garis Time Gone bisa di-hover untuk melihat target Time Gone */
+.rd-bar.rd-bar-thin{height:10px;border-radius:99px;overflow:visible;margin-top:8px;background:#fff}
+.rd-bar-thin .rd-bar-fill{border-radius:99px}
+.rd-tg-hit{position:absolute;top:-9px;bottom:-9px;width:20px;margin-left:-10px;display:flex;justify-content:center;cursor:help;z-index:2}
+.rd-tg-hit i{display:block;width:2px;margin:4px 0;background:#3F3F46;border-radius:1px}
+.rd-tg-hit:hover i,.rd-tg-hit.is-open i{width:3px;background:#0A0A0A}
+.rd-catline{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.rd-catname{font-size:13px;font-weight:600;color:#3F3F46;white-space:nowrap}
+.rd-catval{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.rd-catval b{font-size:15px;font-weight:600}
+.rd-depo-val{display:flex;align-items:baseline;gap:6px;margin-top:8px;white-space:nowrap}
+.rd-depo-val b{font-size:24px;font-weight:600;letter-spacing:-.01em}
+.rd-depo-val .rd-muted{font-size:13px}
+.rd-tg-tip{position:fixed;z-index:10060;pointer-events:none;background:#18181B;color:#fff;border-radius:10px;padding:9px 12px;font-size:12px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.18);transform:translate(-50%,calc(-100% - 10px));white-space:nowrap}
+.rd-tg-tip b{display:block;font-size:16px;margin:1px 0}
+.rd-tg-tip .tip-sub{color:#D4D4D8}.rd-tg-tip .ok{color:#BEF264;font-weight:700}.rd-tg-tip .bad{color:#FCA5A5;font-weight:700}
+@media(max-width:768px){.rd-depo-val b{font-size:21px}}
 @media(max-width:480px){.rd-lg{display:none}.rd-sm{display:inline}.rd-tiles-3 .rd-tile strong{font-size:13px}.rd-tiles-3{gap:6px}.rd-tile{padding:9px 8px}}
 </style>
 {% endblock %}
@@ -1434,6 +1451,59 @@ button.rd-tile{cursor:pointer}button.rd-tile:hover{box-shadow:inset 0 0 0 1px #D
       <button type="submit" class="btn">Upload Target</button>
     </form>
   </div>
+
+  {#- ===== Download Slide PPT (khusus admin): gambar 16:9 dari data dashboard yang sedang tampil ===== -#}
+  <div class="upload-card ppt-slide-card">
+    <h3>Download Slide PPT</h3>
+    <p>Gambar PNG 16:9 untuk ditempel ke PowerPoint. Isinya mengikuti data dan filter dashboard yang sedang tampil.</p>
+    <div style="display:grid;gap:8px;margin-bottom:12px">
+      {% for ppt_key, ppt_label in [('depo','Depo Achievement'),('sales','Sales Achievement'),('kpi','KPI Achievement')] %}
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border:1px solid #E4E4E7;border-radius:12px;background:#fff">
+        <span style="font-size:13px;font-weight:700;color:#18181B">{{ ppt_label }}</span>
+        <span style="display:flex;gap:6px">
+          <button type="button" class="rd-cap-btn" data-ppt-slide="{{ ppt_key }}" data-ppt-mode="copy">⧉ Copy gambar</button>
+          <button type="button" class="rd-cap-btn" data-ppt-slide="{{ ppt_key }}" data-ppt-mode="png">⬇ PNG</button>
+        </span>
+      </div>
+      {% endfor %}
+    </div>
+    <button type="button" class="btn" data-ppt-slide="all" data-ppt-mode="png">⬇ Download semua (3 PNG)</button>
+  </div>
+  {% set ppt = namespace(depos=[], sales=[], dq=[], speed=[], sku=[], sku_t=[]) %}
+  {% for r in depo_achievement or [] %}
+    {% set ppt_cats = [] %}
+    {% for c in r.categories %}{% set _ = ppt_cats.append({'key': c.key, 'label': c.label, 'target': (c.target or 0)|float, 'actual': (c.actual or 0)|float}) %}{% endfor %}
+    {% set _ = ppt.depos.append({'label': r.label, 'sales': (r.sales or 0)|float, 'target': (r.sales_target or 0)|float, 'cats': ppt_cats, 'bo': r.bo|int, 'bo_t': r.bo_target|int, 'qvo': r.qvo|int, 'qvo_t': r.qvo_target|int}) %}
+  {% endfor %}
+  {% set ppt_q = {} %}{% for x in table or [] %}{% set _ = ppt_q.update({x.salesman: x}) %}{% endfor %}
+  {% for r in sales_rows or [] %}
+    {% set q = r.depo_quality or ppt_q.get(r.salesman) %}
+    {% set ppt_depo = (('Tanpa Depo' if r.depo == 'Unmapped' else r.depo) if r.depo else ((filter_salesman_depos.get(r.salesman) or [])|join(', '))) %}
+    {% set _ = ppt.sales.append({'name': r.salesman, 'depo': ppt_depo,
+      'device': (r.device or 0)|float, 'device_t': (r.device_target or 0)|float,
+      'mac': (r.macbook or 0)|float, 'mac_t': (r.macbook_target or 0)|float,
+      'acc': (r.acc or 0)|float, 'acc_t': (r.acc_target or 0)|float,
+      'total': (r.total or 0)|float, 'target': (r.target_total or 0)|float,
+      'bo': (q.bo if q else 0)|int, 'bo_t': (q.bo_target if q else 0)|int,
+      'qvo': (q.qvo if q else 0)|int, 'qvo_t': (q.qvo_target if q else 0)|int}) %}
+  {% endfor %}
+  {% for x in table or [] %}{% set _ = ppt.dq.append({'name': x.salesman, 'bo': x.bo|int, 'bo_t': x.bo_target|int, 'qvo': x.qvo|int, 'qvo_t': x.qvo_target|int}) %}{% endfor %}
+  {% for r in speed_rows or [] %}
+    {% set ppt_w = [] %}
+    {% for w in [1,2,3,4] %}{% set x = r.weeks[w] %}{% set _ = ppt_w.append({'a': (x.actual|int if x.actual is not none else none), 't': (x.target or 0)|int}) %}{% endfor %}
+    {% set _ = ppt.speed.append({'name': r.salesman, 'weeks': ppt_w}) %}
+  {% endfor %}
+  {% for b in ['1','2-3','4-6','7-10','>10'] %}{% set _ = ppt.sku_t.append((sku_targets[b]|int) if (sku_targets and b in sku_targets) else none) %}{% endfor %}
+  {% for r in sku_rows or [] %}{% set _ = ppt.sku.append({'name': r.salesman, 'v': [r['1']|int, r['2-3']|int, r['4-6']|int, r['7-10']|int, r['>10']|int]}) %}{% endfor %}
+  <script id="ppt-slide-data" type="application/json">{{ {
+    'date': (latest_in_scope|date_id if latest_in_scope else '-'),
+    'tg': (timegone_pct or 0)|float, 'elapsed': working_days_elapsed|int, 'total': working_days_total|int,
+    'area': {'sales': (cards.sales or 0)|float, 'target': (cards.sales_target or 0)|float,
+             'bo': cards.bo|int, 'bo_t': cards.bo_target|int, 'qvo': cards.qvo|int, 'qvo_t': cards.qvo_target|int},
+    'depos': ppt.depos, 'sales': ppt.sales, 'dq': ppt.dq, 'speed': ppt.speed,
+    'sku': ppt.sku,
+    'sku_t': ppt.sku_t
+  }|tojson }}</script>
 </div>
 </details>
 {% endif %}
@@ -1446,6 +1516,12 @@ button.rd-tile{cursor:pointer}button.rd-tile:hover{box-shadow:inset 0 0 0 1px #D
 {% set rd_remaining_days = working_days_total - working_days_elapsed %}
 {% macro rd_data(focus, dealer, dev_t, dev_a, mac_t, mac_a, acc_t, acc_a) -%}
 data-focus="{{ focus }}" data-bp="" data-dealer="{{ dealer }}" data-salesman="{{ (salesman_filters|join(', ') if salesman_filters else 'All Salesman')|e }}" data-depo="{{ (depo_filters|join(', ') if depo_filters else 'All Depo')|e }}" data-device-target="{{ dev_t }}" data-device-ach="{{ dev_a }}" data-macbook-target="{{ mac_t }}" data-macbook-ach="{{ mac_a }}" data-acc-target="{{ acc_t }}" data-acc-ach="{{ acc_a }}"
+{%- endmacro %}
+{#- Garis Time Gone: hover/tap menampilkan berapa seharusnya pencapaian = target x Time Gone -#}
+{% macro tg_hit(target, actual) -%}
+{%- if target -%}{%- set tg_exp = target * timegone_pct / 100 -%}{%- set tg_d = actual - tg_exp -%}
+<span class="rd-tg-hit" style="left:{{ [timegone_pct, 100]|min }}%" data-tg-pct="{{ timegone_pct|percent_id }}" data-tg-exp="{{ tg_exp|rupiah_short }}" data-tg-act="{{ actual|rupiah_short }}" data-tg-diff="{{ 'lebih' if tg_d >= 0 else 'kurang' }} {{ (tg_d|abs)|rupiah_short }}" data-tg-state="{{ 'ok' if tg_d >= 0 else 'bad' }}" aria-label="Target Time Gone {{ tg_exp|rupiah_short }}"><i></i></span>
+{%- else -%}<span class="rd-tg-hit" style="left:{{ [timegone_pct, 100]|min }}%"><i></i></span>{%- endif -%}
 {%- endmacro %}
 {% macro rd_growth(g, label='vs bln lalu') -%}
 {% if g is not none %}<span class="rd-chip {{ 'ok' if g >= 0 else 'bad' }}">{{ '+' if g >= 0 else '' }}{{ g|percent_id }}% {{ label }}</span>{% endif %}
@@ -1521,7 +1597,8 @@ data-focus="{{ focus }}" data-bp="" data-dealer="{{ dealer }}" data-salesman="{{
     {% set closing_pct = (actual * 100 / timegone_pct * 100 / target) if (target and timegone_pct > 0) else none %}
     {% if gap is not none and gap < ns_worst.gap %}{% set ns_worst.label = label %}{% set ns_worst.gap = gap %}{% set ns_worst.est = closing_pct %}{% endif %}
     <button type="button" class="rd-catrow kpi-card-exact" {{ rd_data(focus, dealer_label, cards.device_target, cards.device, cards.macbook_target if focus != 'Device' else 0, cards.macbook if focus != 'Device' else 0, cards.acc_target if focus == 'ACC' else 0, cards.acc if focus == 'ACC' else 0) }}>
-      <span class="rd-bar"><span class="rd-bar-fill" style="width:{{ [[pct or 0, 0]|max, 100]|min }}%;background:{{ color }}"></span><span class="rd-bar-mark" style="left:{{ [timegone_pct, 100]|min }}%"></span><span class="rd-bar-text"><span>{{ label }}</span><span class="{{ 'rd-bad' if (pct is not none and pct < timegone_pct) else '' }}">{{ actual|rupiah_short }}{% if pct is not none %} · {{ pct|percent_id }}%{% endif %}</span></span></span>
+      <span class="rd-catline"><span class="rd-catname"><i class="rd-dot {{ {'Device':'dev','Macbook':'mac','ACC':'acc'}[focus] }}"></i>{{ label }}</span><span class="rd-catval"><b class="{{ 'rd-bad' if (pct is not none and pct < timegone_pct) else '' }}">{{ actual|rupiah_short }}</b>{% if pct is not none %}<span class="rd-chip {{ 'bad' if pct < timegone_pct else 'ok' }}">{{ pct|percent_id }}%</span>{% endif %}</span></span>
+      <span class="rd-bar rd-bar-thin"><span class="rd-bar-fill" style="width:{{ [[pct or 0, 0]|max, 100]|min }}%;background:{{ {'Device':'#A3E635','Macbook':'#3B82F6','ACC':'#A855F7'}[focus] }}"></span>{{ tg_hit(target, actual) }}</span>
       <span class="rd-catmeta"><span>{% if target %}target {{ target|rupiah_short }}{% if daily is not none %} · daily {{ daily|rupiah_short }}{% endif %}{% if closing_pct is not none %} · est {{ closing_pct|percent_id }}%{% endif %}{% else %}target belum ada{% endif %}{% if growth is not none %} · {{ '↑' if growth >= 0 else '↓' }}{{ growth|percent_id }}%{% endif %}</span>{% if gap is not none %}<b class="{{ 'rd-bad' if gap < 0 else 'rd-ok' }}">{{ '+' if gap >= 0 else '' }}{{ gap|rupiah_short }}</b>{% endif %}</span>
     </button>
     {% endfor %}
@@ -1648,8 +1725,9 @@ data-focus="{{ focus }}" data-bp="" data-dealer="{{ dealer }}" data-salesman="{{
     <div class="rd-depo-col" role="button" tabindex="0" aria-haspopup="dialog"
          onclick="document.getElementById('dpa-dialog-{{ loop.index }}').showModal()"
          onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}">
-      <div class="rd-depo-head"><b>{{ r.label }}</b>{% if has_pct %}<span class="rd-chip {{ 'bad' if under else 'ok' }}">{{ 'Di bawah Time Gone' if under else 'Di atas Time Gone' }}</span>{% endif %}</div>
-      <span class="rd-bar rd-bar-lg"><span class="rd-bar-fill" style="width:{{ bar_w(r.sales_pct) }}%;background:{{ '#FCA5A5' if under else '#BEF264' }}"></span><span class="rd-bar-mark" style="left:{{ [timegone_pct, 100]|min }}%"></span><span class="rd-bar-text"><span class="rd-muted">target {{ rp_noprefix(r.sales_target) if r.sales_target else '—' }}</span><span class="{{ 'rd-bad' if under else '' }}">{{ r.sales|rupiah_short }} · {{ pct_text(r.sales_pct) }}</span></span></span>
+      <div class="rd-depo-head"><b>{{ r.label }}</b>{% if has_pct %}<span class="rd-chip {{ 'bad' if under else 'ok' }}" title="{{ 'Di bawah Time Gone' if under else 'Di atas Time Gone' }}">{{ pct_text(r.sales_pct) }}</span>{% endif %}</div>
+      <div class="rd-depo-val"><b class="{{ 'rd-bad' if under else '' }}">{{ r.sales|rupiah_short }}</b><span class="rd-muted">/ target {{ rp_noprefix(r.sales_target) if r.sales_target else '—' }}</span></div>
+      <span class="rd-bar rd-bar-thin"><span class="rd-bar-fill" style="width:{{ bar_w(r.sales_pct) }}%;background:{{ '#F87171' if under else '#84CC16' }}"></span>{{ tg_hit(r.sales_target, r.sales) }}</span>
       <div class="rd-tiles rd-tiles-3">
         {% for c in r.categories %}
         {% set c_under = c.pct is not none and c.target and c.pct < timegone_pct %}
@@ -3361,6 +3439,265 @@ document.addEventListener('click',function(event){
       flash(btn,'✓ Tersalin, paste di PPT',true);
     }catch(err){
       flash(btn,'Tidak bisa copy, pakai Download JPG',false);
+    }
+  });
+})();
+</script>
+
+<script>
+(function(){
+  // Tooltip garis Time Gone (Per kategori + Achievement per Depo): hover di desktop, tap di HP.
+  let tip=null,openEl=null;
+  function build(el){
+    if(!tip){tip=document.createElement('div');tip.className='rd-tg-tip';tip.setAttribute('role','tooltip');document.body.appendChild(tip);}
+    tip.textContent='';
+    const head=document.createElement('div');head.textContent='Target Time Gone ('+el.dataset.tgPct+'%)';
+    const val=document.createElement('b');val.textContent=el.dataset.tgExp;
+    const sub=document.createElement('div');
+    const s1=document.createElement('span');s1.className='tip-sub';s1.textContent='Saat ini '+el.dataset.tgAct+' · ';
+    const s2=document.createElement('span');s2.className=el.dataset.tgState==='ok'?'ok':'bad';s2.textContent=el.dataset.tgDiff;
+    sub.append(s1,s2);tip.append(head,val,sub);
+  }
+  function show(el){
+    if(!el||!el.dataset.tgExp) return;
+    build(el);
+    if(openEl&&openEl!==el) openEl.classList.remove('is-open');
+    openEl=el;el.classList.add('is-open');
+    tip.style.display='block';
+    const r=el.getBoundingClientRect(),w=tip.offsetWidth;
+    const x=Math.min(Math.max(r.left+r.width/2,w/2+8),window.innerWidth-w/2-8);
+    tip.style.left=x+'px';tip.style.top=(r.top+8)+'px';
+  }
+  function hide(){if(tip)tip.style.display='none';if(openEl){openEl.classList.remove('is-open');openEl=null;}}
+  document.addEventListener('mouseover',function(e){const el=e.target.closest&&e.target.closest('.rd-tg-hit');if(el)show(el);});
+  document.addEventListener('mouseout',function(e){const el=e.target.closest&&e.target.closest('.rd-tg-hit');if(el&&!el.contains(e.relatedTarget))hide();});
+  // Tap/klik di garis: tampilkan tooltip tanpa membuka pop-up detail di belakangnya.
+  document.addEventListener('click',function(e){
+    const el=e.target.closest&&e.target.closest('.rd-tg-hit');
+    if(el){e.preventDefault();e.stopPropagation();if(openEl===el&&tip&&tip.style.display==='block')hide();else show(el);return;}
+    if(openEl)hide();
+  },true);
+  window.addEventListener('scroll',hide,{passive:true});
+  window.addEventListener('resize',hide);
+})();
+</script>
+<script>
+(function(){
+  // Download Slide PPT (admin): Depo / Sales / KPI Achievement sebagai PNG 16:9, gaya mengikuti dashboard.
+  const node=document.getElementById('ppt-slide-data');
+  if(!node) return;
+  let D={};
+  try{D=JSON.parse(node.textContent||'{}');}catch(e){return;}
+  const REM=Math.max((D.total||0)-(D.elapsed||0),0);
+  const TG=Number(D.tg)||0;
+
+  function esc(v){return String(v??'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c];});}
+  function rs(v,noPrefix){
+    const n=Number(v)||0,a=Math.abs(n),sign=n<0?'-':'';
+    let t;
+    if(a>=1e9)t=(a/1e9).toFixed(2).replace(/0+$/,'').replace(/\.$/,'').replace('.',',')+' M';
+    else if(a>=1e6)t=(a/1e6).toFixed(1).replace(/\.0$/,'').replace('.',',')+' Jt';
+    else if(a>=1e3)t=(a/1e3).toFixed(1).replace(/\.0$/,'').replace('.',',')+' Rb';
+    else t=Math.round(a).toLocaleString('id-ID');
+    return sign+(noPrefix?'':'Rp ')+t;
+  }
+  function pct(a,t){t=Number(t)||0;return t?(Number(a)||0)/t*100:null;}
+  function pf(p){return p===null||p===undefined?'—':Number(p).toLocaleString('id-ID',{minimumFractionDigits:1,maximumFractionDigits:1})+'%';}
+  function okCls(p){return p===null?'':(p>=TG?'ok':'bad');}
+  function signed(g,noPrefix){return (g>=0?'+':'')+rs(g,noPrefix);}
+  function daily(a,t){return (t&&REM>0)?Math.max(t-a,0)/REM:null;}
+  function slug(v){return String(v||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');}
+
+  const CSS=[
+    '.pps{width:1600px;height:900px;box-sizing:border-box;padding:44px 56px 40px;background:#fff;color:#0A0A0A;font-family:inherit;display:flex;flex-direction:column;gap:22px;-webkit-font-smoothing:antialiased}',
+    '.pps *{box-sizing:border-box}',
+    '.pps-head{display:flex;justify-content:space-between;align-items:flex-start;gap:20px}',
+    '.pps-title{margin:0;font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1.15;color:#0A0A0A}',
+    '.pps-sub{margin-top:6px;font-size:15px;color:#71717A}',
+    '.pps-tg{display:flex;align-items:center;gap:8px;border:1px solid #E4E4E7;border-radius:999px;padding:10px 18px;font-size:15px;font-weight:600;color:#3F3F46;white-space:nowrap}',
+    '.pps-tg i{display:inline-block;width:3px;height:16px;background:#3F3F46}',
+    '.pps-tg b{font-size:17px;color:#0A0A0A}',
+    '.pps-card{background:#F4F4F5;border-radius:22px;padding:18px 20px;min-width:0}',
+    '.pps-tiles{display:grid;gap:10px}',
+    '.pps-tile{background:#fff;border-radius:14px;padding:12px 16px;min-width:0}',
+    '.pps-tile > span{display:block;font-size:13px;color:#71717A;margin-bottom:4px;white-space:nowrap}',
+    '.pps-tile strong{display:block;font-size:24px;font-weight:600;line-height:1.2;white-space:nowrap}',
+    '.pps-tile strong small{font-size:15px;font-weight:500;color:#71717A}',
+    '.pps-tile.sm{padding:8px 14px}.pps-tile.sm > span{font-size:12px;margin-bottom:2px}.pps-tile.sm strong{font-size:19px}',
+    '.pps .ok{color:#047857}.pps .bad{color:#B91C1C}.pps .mut{color:#71717A;font-weight:500}',
+    '.pps-chip{display:inline-flex;align-items:center;padding:5px 12px;border-radius:9px;font-size:15px;font-weight:700;white-space:nowrap}',
+    '.pps .pps-chip.ok{background:#D9F99D;color:#3F6212}.pps .pps-chip.bad{background:#FEE2E2;color:#B91C1C}',
+    '.pps-cardhead{display:flex;justify-content:space-between;align-items:center;gap:10px}',
+    '.pps-cardhead b{font-size:21px;font-weight:700}.pps-cardhead small{font-size:14px;color:#71717A;font-weight:500;margin-left:8px}',
+    '.pps-bar{position:relative;display:block;height:40px;background:#fff;border-radius:12px;overflow:hidden}',
+    '.pps-bar .fill{position:absolute;left:0;top:0;bottom:0;border-radius:12px}',
+    '.pps-bar .mark{position:absolute;top:0;bottom:0;width:2px;background:#3F3F46;opacity:.7}',
+    '.pps-bar .txt{position:absolute;left:0;right:0;top:0;bottom:0;display:flex;justify-content:space-between;align-items:center;padding:0 14px;font-size:15px;font-weight:600;white-space:nowrap}',
+    '.pps table{width:100%!important;min-width:0!important;table-layout:fixed;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden}',
+    '.pps th,.pps td{background:transparent;height:auto;padding:9px 12px;border:0;border-bottom:1px solid #E4E4E7;font-size:15px;line-height:1.25;text-transform:none;letter-spacing:0;white-space:nowrap;vertical-align:middle;text-align:left}',
+    '.pps th{font-size:12.5px;font-weight:700;color:#71717A}',
+    '.pps td{font-weight:600}',
+    '.pps table.lg td{padding:19px 12px;font-size:16px}.pps table.lg th{padding:12px 12px;font-size:13px}',
+    '.pps .num{text-align:right}',
+    '.pps tr.tot td{font-weight:800;border-bottom:0;background:#FAFAFA}',
+    '.pps .dev{color:#4D7C0F}.pps .mac{color:#2563EB}.pps .acc{color:#9333EA}',
+    '.pps-h2{margin:0 0 10px;font-size:20px;font-weight:700;color:#0A0A0A}',
+    '.pps table.heat{background:transparent;border-collapse:separate;border-spacing:6px;border-radius:0}',
+    '.pps table.heat th,.pps table.heat td{border:0;padding:6px 8px}',
+    '.pps table.heat thead th{text-align:center;vertical-align:bottom;font-size:14px;font-weight:700;color:#334155;height:50px}',
+    '.pps table.heat thead th:first-child{text-align:left}',
+    '.pps table.heat thead th span{display:block;margin-top:3px;font-size:12.5px;font-weight:400;color:#64748b}',
+    '.pps table.heat tbody th{font-size:16px;font-weight:600;color:#172033;text-align:left;overflow:hidden;text-overflow:ellipsis}',
+    '.pps .hc{height:54px;text-align:center;border-radius:10px;font-size:19px;font-weight:700}',
+    '.pps .hc small{font-size:14px;font-weight:600;opacity:.7}',
+    '.pps .hc.good{background:#D9F99D;color:#3F6212}.pps .hc.mid{background:#FEF3C7;color:#B45309}.pps .hc.bad{background:#FEE2E2;color:#B91C1C}.pps .hc.neu{background:#fff;color:#A1A1AA}',
+    '.pps tr.htot th,.pps tr.htot .hc{font-weight:800}'
+  ].join('');
+
+  function head(title,showTg){
+    return '<div class="pps-head"><div><h1 class="pps-title">'+esc(title)+'</h1><div class="pps-sub">Billing s/d '+esc(D.date)+' · '+REM+' hari kerja tersisa</div></div>'+
+      (showTg?'<div class="pps-tg"><i></i>Time Gone <b>'+pf(TG)+'</b><span class="mut">· '+(D.elapsed||0)+' dari '+(D.total||0)+' hari kerja</span></div>':'')+'</div>';
+  }
+  function tile(label,value,cls,sm){return '<div class="pps-tile'+(sm?' sm':'')+'"><span>'+esc(label)+'</span><strong class="'+(cls||'')+'">'+value+'</strong></div>';}
+  function kpi(a,t){a=Number(a)||0;t=Number(t)||0;return '<span class="'+(t?(a>=t?'ok':'bad'):'')+'">'+a+'</span>'+(t?'<small>/'+t+'</small>':'');}
+  function summary(){
+    const a=D.area||{},p=pct(a.sales,a.target),g=(a.sales||0)-(a.target||0),d=daily(a.sales||0,a.target||0);
+    return '<div class="pps-card"><div class="pps-tiles" style="grid-template-columns:repeat(5,minmax(0,1fr))">'+
+      tile('Target',a.target?rs(a.target):'—')+
+      tile('Achievement',rs(a.sales))+
+      tile('Achievement %',pf(p),okCls(p))+
+      tile('Gap',a.target?signed(g):'—',a.target?(g<0?'bad':'ok'):'')+
+      tile('GAP / day',d===null?'—':rs(d))+
+      '</div></div>';
+  }
+  function catTable(rows,tot,lg){
+    function tr(r,isTot){
+      const p=pct(r.a,r.t);
+      return '<tr'+(isTot?' class="tot"':'')+'><td class="'+(isTot?'':r.cls)+'">'+esc(r.label)+'</td>'+
+        '<td class="num">'+(r.t?rs(r.t,true):'—')+'</td><td class="num">'+rs(r.a,true)+'</td>'+
+        '<td class="num '+okCls(p)+'">'+pf(p)+'</td>'+
+        '<td class="num '+(r.t?((r.a-r.t)<0?'bad':'ok'):'')+'">'+(r.t?signed(r.a-r.t,true):'—')+'</td></tr>';
+    }
+    return '<table'+(lg?' class="lg"':'')+'><colgroup><col style="width:24%"><col style="width:20%"><col style="width:20%"><col style="width:15%"><col style="width:21%"></colgroup>'+
+      '<thead><tr><th>Kategori</th><th class="num">Target</th><th class="num">Ach.</th><th class="num">%</th><th class="num">Gap</th></tr></thead><tbody>'+
+      rows.map(function(r){return tr(r,false);}).join('')+tr(tot,true)+'</tbody></table>';
+  }
+  function chip(p){return p===null?'':'<span class="pps-chip '+okCls(p)+'">'+pf(p)+'</span>';}
+  function bar(a,t){
+    const p=pct(a,t),under=p!==null&&p<TG;
+    return '<div class="pps-bar"><span class="fill" style="width:'+Math.max(0,Math.min(100,p||0)).toFixed(1)+'%;background:'+(under?'#FCA5A5':'#BEF264')+'"></span>'+
+      '<span class="mark" style="left:'+Math.min(TG,100).toFixed(1)+'%"></span>'+
+      '<span class="txt"><span class="mut">target '+(t?rs(t,true):'—')+'</span><span class="'+(under?'bad':'')+'">'+rs(a)+' · '+pf(p)+'</span></span></div>';
+  }
+  const CAT={device:['dev','Device'],macbook:['mac','MacBook'],acc:['acc','ACC']};
+
+  function slideDepo(){
+    const depos=D.depos||[];
+    const cards=depos.map(function(r){
+      const rows=(r.cats||[]).map(function(c){const m=CAT[c.key]||['',c.label];return {cls:m[0],label:m[1],t:c.target,a:c.actual};});
+      const p=pct(r.sales,r.target),d=daily(r.sales,r.target);
+      return '<div class="pps-card" style="display:flex;flex-direction:column;gap:12px">'+
+        '<div class="pps-cardhead"><b>Depo '+esc(r.label)+'</b>'+chip(p)+'</div>'+
+        bar(r.sales,r.target)+
+        catTable(rows,{label:'Total',t:r.target,a:r.sales},true)+
+        '<div class="pps-tiles" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-top:auto">'+
+          tile('BO',kpi(r.bo,r.bo_t))+tile('QVO',kpi(r.qvo,r.qvo_t))+tile('GAP / day',d===null?'—':rs(d))+
+        '</div></div>';
+    }).join('');
+    return head('Depo Achievement',true)+summary()+
+      '<div style="flex:1;display:grid;grid-template-columns:repeat('+Math.max(depos.length,1)+',minmax(0,1fr));gap:22px;min-height:0">'+cards+'</div>';
+  }
+
+  function slideSales(){
+    const rows=D.sales||[];
+    const cols=rows.length>4?3:2;
+    const cards=rows.map(function(r){
+      const p=pct(r.total,r.target),d=daily(r.total,r.target);
+      const cats=[{cls:'dev',label:'Device',t:r.device_t,a:r.device},{cls:'mac',label:'MacBook',t:r.mac_t,a:r.mac},{cls:'acc',label:'ACC',t:r.acc_t,a:r.acc}];
+      return '<div class="pps-card" style="display:flex;flex-direction:column;gap:10px">'+
+        '<div class="pps-cardhead"><span><b>'+esc(r.name)+'</b>'+(r.depo?'<small>'+esc(r.depo)+'</small>':'')+'</span>'+chip(p)+'</div>'+
+        '<div style="display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:10px;flex:1">'+catTable(cats,{label:'Total',t:r.target,a:r.total})+
+        '<div style="display:grid;grid-template-rows:repeat(3,1fr);gap:8px">'+tile('BO',kpi(r.bo,r.bo_t),'',true)+tile('QVO',kpi(r.qvo,r.qvo_t),'',true)+tile('GAP / day',d===null?'—':rs(d),'',true)+'</div></div>'+
+        '</div>';
+    }).join('');
+    return head('Sales Achievement',true)+summary()+
+      '<div style="flex:1;display:grid;grid-template-columns:repeat('+cols+',minmax(0,1fr));gap:18px 22px;min-height:0">'+cards+'</div>';
+  }
+
+  function cls3(a,t){if(!t)return 'neu';if(a>=t)return 'good';if(a*2>=t)return 'mid';return 'bad';}
+  function cls2(a,t){if(t===null||t===undefined)return 'neu';return a>=t?'good':'bad';}
+  function mode(list){const c={};let best=null,n=0;list.forEach(function(v){if(!v)return;c[v]=(c[v]||0)+1;if(c[v]>n){n=c[v];best=v;}});return best;}
+  function th(label,sub){return '<th>'+esc(label)+(sub!==null&&sub!==undefined?'<span>target '+sub+'</span>':'')+'</th>';}
+  function cell(v,cls,t){return '<td class="hc '+cls+'">'+v+(t?'<small> / '+t+'</small>':'')+'</td>';}
+
+  function slideKpi(){
+    const dq=D.dq||[],sp=D.speed||[],sku=D.sku||[],a=D.area||{};
+    const dqHtml='<table class="heat"><colgroup><col style="width:44%"><col><col></colgroup><thead><tr><th>Salesman</th>'+th('BO',mode(dq.map(function(r){return r.bo_t;})))+th('QVO',mode(dq.map(function(r){return r.qvo_t;})))+'</tr></thead><tbody>'+
+      dq.map(function(r){return '<tr><th>'+esc(r.name)+'</th>'+cell(r.bo,cls3(r.bo,r.bo_t))+cell(r.qvo,cls3(r.qvo,r.qvo_t))+'</tr>';}).join('')+
+      '<tr class="htot"><th>Total</th>'+cell(a.bo||0,cls3(a.bo||0,a.bo_t),a.bo_t)+cell(a.qvo||0,cls3(a.qvo||0,a.qvo_t),a.qvo_t)+'</tr></tbody></table>';
+    const weekT=[0,1,2,3].map(function(i){const s={};sp.forEach(function(r){s[(r.weeks[i]||{}).t]=1;});const k=Object.keys(s);return k.length===1?k[0]:null;});
+    const spHtml='<table class="heat"><colgroup><col style="width:40%"><col><col><col><col></colgroup><thead><tr><th>Salesman</th>'+[0,1,2,3].map(function(i){return th('W'+(i+1),weekT[i]);}).join('')+'</tr></thead><tbody>'+
+      sp.map(function(r){return '<tr><th>'+esc(r.name)+'</th>'+r.weeks.map(function(x,i){return x.a===null?cell('—','neu'):cell(x.a,cls2(x.a,x.t),weekT[i]===null?x.t:0);}).join('')+'</tr>';}).join('')+
+      '<tr class="htot"><th>Total</th>'+[0,1,2,3].map(function(i){
+        const acts=sp.map(function(r){return r.weeks[i].a;}).filter(function(v){return v!==null;});
+        if(!acts.length)return cell('—','neu');
+        const s=acts.reduce(function(x,y){return x+y;},0),t=sp.reduce(function(x,r){return x+(r.weeks[i].t||0);},0);
+        return cell(s,cls3(s,t),t);
+      }).join('')+'</tr></tbody></table>';
+    const labels=['SKU 1','SKU 2–3','SKU 4–6','SKU 7–10','SKU >10'],tg=D.sku_t||[];
+    const skuHtml='<table class="heat"><colgroup><col style="width:22%"><col><col><col><col><col></colgroup><thead><tr><th>Salesman</th>'+labels.map(function(l,i){return th(l,tg[i]);}).join('')+'</tr></thead><tbody>'+
+      sku.map(function(r){return '<tr><th>'+esc(r.name)+'</th>'+r.v.map(function(v,i){return cell(v,cls2(v,tg[i]));}).join('')+'</tr>';}).join('')+'</tbody></table>';
+    return head('KPI Achievement',false)+
+      '<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px">'+
+        '<div><h2 class="pps-h2">Distribution Quality</h2><div class="pps-card">'+dqHtml+'</div></div>'+
+        '<div><h2 class="pps-h2">Speed Distribution</h2><div class="pps-card">'+spHtml+'</div></div></div>'+
+      '<div><h2 class="pps-h2">SKU Penetration</h2><div class="pps-card">'+skuHtml+'</div></div>';
+  }
+
+  const SLIDES={depo:['Depo Achievement',slideDepo],sales:['Sales Achievement',slideSales],kpi:['KPI Achievement',slideKpi]};
+
+  async function render(key){
+    if(typeof window.html2canvas!=='function') throw new Error('html2canvas');
+    const stage=document.createElement('div');
+    stage.style.cssText='position:fixed;left:-12000px;top:0;z-index:-1';
+    stage.innerHTML='<style>'+CSS+'</style><div class="pps">'+SLIDES[key][1]()+'</div>';
+    document.body.appendChild(stage);
+    try{
+      if(document.fonts&&document.fonts.ready) await document.fonts.ready;
+      return await window.html2canvas(stage.querySelector('.pps'),{backgroundColor:'#ffffff',scale:2,useCORS:true,logging:false,width:1600,height:900});
+    }finally{stage.remove();}
+  }
+  function savePng(canvas,key){
+    const link=document.createElement('a');
+    link.download=slug(SLIDES[key][0])+'-'+slug(D.date)+'.png';
+    link.href=canvas.toDataURL('image/png');
+    document.body.appendChild(link);link.click();link.remove();
+  }
+  function flash(btn,text,ok){
+    btn.textContent=text;btn.classList.toggle('done',!!ok);btn.disabled=false;
+    setTimeout(function(){btn.textContent=btn.dataset.pptLabel;btn.classList.remove('done');},2200);
+  }
+  const wait=function(ms){return new Promise(function(r){setTimeout(r,ms);});};
+
+  document.addEventListener('click',async function(e){
+    const btn=e.target.closest('[data-ppt-slide]');
+    if(!btn||btn.disabled) return;
+    const key=btn.dataset.pptSlide,mode=btn.dataset.pptMode;
+    btn.dataset.pptLabel=btn.dataset.pptLabel||btn.textContent;
+    btn.disabled=true;btn.textContent='Memproses...';
+    try{
+      if(key==='all'){
+        for(const k of ['depo','sales','kpi']){savePng(await render(k),k);await wait(500);}
+        flash(btn,'✓ 3 PNG tersimpan',true);return;
+      }
+      const canvas=await render(key);
+      if(mode==='png'){savePng(canvas,key);flash(btn,'✓ PNG tersimpan',true);return;}
+      if(!navigator.clipboard||!window.ClipboardItem||!window.isSecureContext) throw new Error('clipboard');
+      const blob=new Promise(function(resolve){canvas.toBlob(resolve,'image/png');});
+      await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);
+      flash(btn,'✓ Tersalin, paste di PPT',true);
+    }catch(err){
+      flash(btn,mode==='copy'?'Tidak bisa copy, pakai PNG':'Gagal membuat gambar',false);
     }
   });
 })();
