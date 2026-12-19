@@ -1065,6 +1065,83 @@ def sku_from_article(article, item_group):
     return None
 
 
+# ---------------------------------------------------------------------------
+# Warna untuk menu Type Detail. Hanya untuk tampilan: SKU tetap dihitung
+# tanpa warna (sku_from_article), jadi SKU Penetration dan insentif tidak berubah.
+# ---------------------------------------------------------------------------
+COLOR_CODE_NAMES = {
+    'MDN': 'Midnight', 'MI': 'Midnight', 'STL': 'Starlight', 'ST': 'Starlight',
+    'SLV': 'Silver', 'SL': 'Silver', 'SIL': 'Silver', 'SKY': 'Sky Blue',
+    'JB': 'Jet Black', 'BK': 'Black', 'SG': 'Space Grey', 'SB': 'Space Black',
+}
+WATCH_CASE_MATERIALS = {'AL', 'TI', 'SS', 'ALU', 'STEEL'}
+
+
+def colour_from_article(article, item_group):
+    """Ambil nama warna dari Article Description Billing Detail ('' bila tidak ada)."""
+    group = normalize_text(item_group).lower()
+    s = normalize_text(article)
+    if not s or s.lower() in ('nan', 'none'):
+        return ''
+    normalized = re.sub(r'\s+', ' ', re.sub(r'[/,_]+', ' ', s)).strip()
+
+    def tidy(words):
+        out = []
+        for w in words:
+            w = w.strip('()[]{}.,-')
+            if w and w not in out:
+                out.append(w)
+        return ' '.join(x.title() for x in out)
+
+    # iPhone: warna ada setelah kapasitas, mis. "IPHONE 17 PRO 256GB COSMIC ORANGE".
+    if group == 'mobile phones':
+        m = re.match(r'^IPHONE\s+.+?\s+\d+(?:\.\d+)?\s*(?:GB|TB)\b(.*)$', normalized, flags=re.I)
+        if m:
+            words = [w for w in m.group(1).split() if re.fullmatch(r'[A-Za-z]+', w.strip('()[]{}.,-') or '0')]
+            return tidy(words)
+
+    # Watch: warna case = kode pertama setelah ukuran case (lewati bahan AL/TI).
+    if group == 'wearable':
+        m = re.search(r'\bWATCH\s+(?:ULTRA\s*\d+|SE\s*\d*|S?\s*\d+)\s+\d{2}(?:\s*MM)?\s+(.*)$', normalized, flags=re.I)
+        if m:
+            for token in m.group(1).upper().split():
+                if token in WATCH_CASE_MATERIALS:
+                    continue
+                if token in COLOR_CODE_NAMES:
+                    return COLOR_CODE_NAMES[token]
+                if token.lower() in COLOR_WORDS:
+                    return token.title()
+                # Kode warna yang belum dikenal ditampilkan apa adanya (mis. DB).
+                return token if re.fullmatch(r'[A-Z]{2,3}', token) else ''
+            return ''
+
+    upper = normalized.upper()
+    found = []
+    if group in ACC_GROUPS:
+        for phrase in ACC_COLOR_PHRASES:
+            if re.search(r'\b' + re.escape(phrase) + r'\b', upper):
+                found.append(phrase.title())
+                upper = re.sub(r'\b' + re.escape(phrase) + r'\b', ' ', upper)
+    codes = (TABLET_COLOR_CODES if group == 'tablet' else MAC_COLOR_CODES if group in MAC_GROUPS
+             else WATCH_COLOR_CODES if group == 'wearable' else set())
+    run = []
+    for token in upper.split():
+        bare = token.strip('()[]{}.,')
+        if bare.lower() in COLOR_WORDS:
+            run.append(bare.title())
+            continue
+        if bare in codes:
+            # iPad: SB = Space Grey; MacBook/Watch: SB = Space Black.
+            run.append('Space Grey' if (group == 'tablet' and bare == 'SB') else COLOR_CODE_NAMES.get(bare, bare))
+            continue
+        if run:
+            found.append(' '.join(run)); run = []
+    if run:
+        found.append(' '.join(run))
+    colour = ' / '.join(dict.fromkeys(found))
+    return 'Sky Blue' if colour == 'Sky' else colour
+
+
 def row_hash(vals):
     raw = '|'.join(str(v) for v in vals)
     return hashlib.sha256(raw.encode('utf-8', errors='ignore')).hexdigest()
@@ -3142,6 +3219,58 @@ def dashboard_dealers():
     )
 
 
+def _type_detail(lines, tab):
+    """Kelompokkan baris billing per SKU: total, rincian warna, dan dealer yang ambil."""
+    types = {}
+    for sku, cat, colour, owner, depo, bp, dealer, qty, value, day in lines:
+        if tab and tab != '__ALL__' and owner != tab:
+            continue
+        t = types.setdefault(sku, {'type': sku, 'cat': cat, 'qty': 0.0, 'value': 0.0, 'last': None,
+                                   'colours': {}, 'dealers': {}})
+        t['qty'] += qty
+        t['value'] += value
+        if day and (t['last'] is None or day > t['last']):
+            t['last'] = day
+        if colour:
+            c = t['colours'].setdefault(colour, {'name': colour, 'qty': 0.0, 'value': 0.0})
+            c['qty'] += qty
+            c['value'] += value
+        key = (bp, owner, depo, colour)
+        row = t['dealers'].setdefault(key, {'bp': bp, 'dealer': dealer, 'salesman': owner,
+                                            'depo': 'Tanpa Depo' if depo == 'Unmapped' else depo,
+                                            'colour': colour, 'qty': 0.0, 'value': 0.0, 'dates': set()})
+        row['qty'] += qty
+        row['value'] += value
+        if day:
+            row['dates'].add(day.isoformat())
+
+    out = []
+    for t in types.values():
+        # Lewati tipe yang bersih nol (mis. terjual lalu diretur penuh).
+        if abs(t['qty']) < 1e-9 and abs(t['value']) < 1:
+            continue
+        dealers = [dict(r, dates=sorted(r['dates'])) for r in t['dealers'].values()
+                   if abs(r['qty']) > 1e-9 or abs(r['value']) >= 1]
+        dealers.sort(key=lambda r: (-r['qty'], -r['value'], r['dealer']))
+        out.append({
+            'type': t['type'], 'cat': t['cat'], 'qty': t['qty'], 'value': t['value'],
+            'last': t['last'].isoformat() if t['last'] else '',
+            'dealer_count': len({(r['bp'], r['salesman']) for r in dealers}),
+            'colours': sorted((c for c in t['colours'].values() if abs(c['qty']) > 1e-9),
+                              key=lambda c: (-c['qty'], c['name'])),
+            'dealers': dealers,
+        })
+    out.sort(key=lambda t: (-t['value'], t['type']))
+    return out
+
+
+@app.route('/dashboard/types')
+def dashboard_types():
+    """Type Detail: tipe yang terjual sesuai filter dashboard, dimuat saat tab dibuka."""
+    lines = _dashboard_context().get('type_lines') or []
+    return jsonify(types=_type_detail(lines, request.args.get('tab', '__ALL__')))
+
+
 def _category_items_list(items):
     """Ubah dict item MacBook/ACC jadi list urut nilai terbesar (tanggal jadi list ISO)."""
     return sorted(
@@ -3439,6 +3568,7 @@ def _dashboard_context_uncached():
         return matches_scope(owner, depo, salesman_filters, depo_filters, target_by_bp.team)
 
     scoped_billing = []
+    type_lines = []
     for r in billing_rows:
         owner, depo, dealer_name, target = resolve_billing_owner(r, target_by_bp)
 
@@ -3496,6 +3626,14 @@ def _dashboard_context_uncached():
                 d['skus'].add(current_sku)
         if d['last_date'] is None or r.billing_date > d['last_date']:
             d['last_date'] = r.billing_date
+        # Bahan menu Type Detail: satu baris per transaksi, dikelompokkan saat tab dibuka.
+        if r.category in ('Device', 'Macbook', 'ACC'):
+            type_lines.append((
+                sku_from_article(r.article, r.item_group) or (normalize_text(r.article) or '(Tanpa deskripsi)').upper(),
+                r.category, colour_from_article(r.article, r.item_group),
+                owner, depo, bp, d['dealer'],
+                float(r.quantity or 0), float(r.nett_amount or 0), r.billing_date,
+            ))
 
     # Salesman target totals from Monthly Target.
     salesman_target = {}
@@ -4053,6 +4191,7 @@ def _dashboard_context_uncached():
         filter_depo_salesmen=filter_depo_salesmen,
         cards=cards, table=table, leaderboard=leaderboard,
         speed_rows=speed_rows, sku_rows=sku_rows, sku_detail=sku_detail, dealer_detail=dealer_detail,
+        type_lines=type_lines,
         sku_targets=dashboard_sku_targets(),
         qvo_threshold=qvo_display_amount(QVO_THRESHOLD, 'with_ppn'),
         qvo_basis=qvo_basis, qvo_basis_requested=qvo_basis_requested,

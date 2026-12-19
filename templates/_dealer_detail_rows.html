@@ -14,7 +14,7 @@
             {% if d.is_target %}
             <span class="badge badge-target">Target</span>
             {% else %}
-            <span class="badge badge-nontarget">Target: Not yet</span>
+            <span class="badge badge-nontarget">Non target</span>
             {% endif %}
           </div>
         </div>
@@ -31,7 +31,7 @@
           data-device-target="{{ d.device_target }}" data-device-ach="{{ d.device }}"
           data-macbook-target="{{ d.macbook_target }}" data-macbook-ach="{{ d.macbook }}"
           data-acc-target="{{ d.acc_target }}" data-acc-ach="{{ d.acc }}">
-          <span>Total Sales</span>
+          <span>Total</span>
           <strong>{{ d.total|rupiah_short }}</strong>
         </button>
 
@@ -61,7 +61,7 @@
             {% if d.is_target %}
             <span class="badge badge-target">Target</span>
             {% else %}
-            <span class="badge badge-nontarget">Target: Not yet</span>
+            <span class="badge badge-nontarget">Non target</span>
             {% endif %}
           </td>
 
