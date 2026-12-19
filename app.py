@@ -1089,6 +1089,9 @@ def colour_from_article(article, item_group):
         out = []
         for w in words:
             w = w.strip('()[]{}.,-')
+            # Unit demo tidak membuat warna baru: "Burgundy Demo" = Burgundy.
+            if w.upper() == 'DEMO':
+                continue
             if w and w not in out:
                 out.append(w)
         return ' '.join(x.title() for x in out)

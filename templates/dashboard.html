@@ -868,7 +868,7 @@ button:focus-visible,a:focus-visible,[role="button"]:focus-visible,select:focus-
 .td-table{width:100%;min-width:0;border-collapse:separate;border-spacing:0;background:#fff;border-radius:14px;overflow:hidden;table-layout:fixed}
 .td-table th{background:#fff;font-size:11px;color:#5F5F67;text-transform:none;letter-spacing:0;font-weight:700;padding:11px 12px;border-bottom:1px solid #E4E4E7}
 .td-table td{padding:11px 12px;border-bottom:1px solid #F0F0F1;font-size:13px;font-variant-numeric:tabular-nums}
-.td-table .num{text-align:right}
+.td-table .num{text-align:left}
 .td-sort{border:0;background:transparent;font:inherit;color:inherit;cursor:pointer;padding:0;display:inline-flex;gap:4px;align-items:center}
 .td-sort[aria-sort="descending"],.td-sort[aria-sort="ascending"]{color:#0A0A0A}
 .td-arrow{font-size:10px;opacity:.35}.td-sort[aria-sort] .td-arrow{opacity:1}
@@ -1854,7 +1854,7 @@ data-focus="{{ focus }}" data-bp="" data-dealer="{{ dealer }}" data-salesman="{{
       </div>
     </div>
     <div class="modal-body-custom"><div class="table-wrap">
-      <table style="min-width:720px"><thead><tr><th><button type="button" class="td-sort td-psort" data-key="dealer">Dealer <span class="td-arrow">↕</span></button></th><th><button type="button" class="td-sort td-psort" data-key="salesman">Salesman <span class="td-arrow">↕</span></button></th><th><button type="button" class="td-sort td-psort" data-key="depo">Depo <span class="td-arrow">↕</span></button></th><th><button type="button" class="td-sort td-psort" data-key="colour">Warna <span class="td-arrow">↕</span></button></th><th class="center"><button type="button" class="td-sort td-psort" data-key="qty">Qty <span class="td-arrow">↕</span></button></th><th class="number"><button type="button" class="td-sort td-psort" data-key="value">Nilai <span class="td-arrow">↕</span></button></th><th><button type="button" class="td-sort td-psort" data-key="date">Tgl Billing <span class="td-arrow">↕</span></button></th></tr></thead><tbody id="typeDealerBody"></tbody></table>
+      <table style="min-width:720px"><thead><tr><th><button type="button" class="td-sort td-psort" data-key="dealer">Dealer <span class="td-arrow">↕</span></button></th><th><button type="button" class="td-sort td-psort" data-key="salesman">Salesman <span class="td-arrow">↕</span></button></th><th><button type="button" class="td-sort td-psort" data-key="depo">Depo <span class="td-arrow">↕</span></button></th><th><button type="button" class="td-sort td-psort" data-key="colour">Warna <span class="td-arrow">↕</span></button></th><th><button type="button" class="td-sort td-psort" data-key="qty">Qty <span class="td-arrow">↕</span></button></th><th><button type="button" class="td-sort td-psort" data-key="value">Nilai <span class="td-arrow">↕</span></button></th><th><button type="button" class="td-sort td-psort" data-key="date">Tgl Billing <span class="td-arrow">↕</span></button></th></tr></thead><tbody id="typeDealerBody"></tbody></table>
     </div></div>
   </div>
 </div>
@@ -1867,7 +1867,7 @@ data-focus="{{ focus }}" data-bp="" data-dealer="{{ dealer }}" data-salesman="{{
   let cfg={};
   try{cfg=JSON.parse(document.getElementById('dealer-load-config').textContent||'{}');}catch(e){}
   const CAT={Device:['dev','Device'],Macbook:['mac','MacBook'],ACC:['acc','ACC']};
-  const HEX={'black':'#1f2937','white':'#f8fafc','silver':'#e5e7eb','gold':'#e9cf8f','blue':'#93c5fd','pink':'#fbcfe8','purple':'#d8b4fe','green':'#86efac','yellow':'#fde68a','red':'#f87171','orange':'#fb923c','midnight':'#1e293b','starlight':'#f5f0e1','space black':'#111827','space grey':'#6b7280','space gray':'#6b7280','sky blue':'#bae6fd','lavender':'#c4b5fd','mist blue':'#a5c8e4','sage':'#a3b18a','cosmic orange':'#f97316','deep blue':'#1e3a8a','cloud white':'#f1f5f9','light gold':'#f2deb0','soft pink':'#fbcfe8','jet black':'#0a0a0a','rose gold':'#f4c2b8','natural titanium':'#c8c3bb','desert titanium':'#d6bfa3','black titanium':'#3f3f46','white titanium':'#f4f4f5','teal':'#5eead4','ultramarine':'#6366f1','indigo':'#4f46e5','graphite':'#4b5563','coral':'#fb7185'};
+  const HEX={'black':'#1f2937','white':'#f8fafc','silver':'#e5e7eb','gold':'#e9cf8f','blue':'#93c5fd','pink':'#fbcfe8','purple':'#d8b4fe','green':'#86efac','yellow':'#fde68a','red':'#f87171','orange':'#fb923c','midnight':'#1e293b','starlight':'#f5f0e1','space black':'#111827','space grey':'#6b7280','space gray':'#6b7280','sky blue':'#bae6fd','lavender':'#c4b5fd','mist blue':'#a5c8e4','sage':'#a3b18a','cosmic orange':'#f97316','deep blue':'#1e3a8a','cloud white':'#f1f5f9','light gold':'#f2deb0','soft pink':'#fbcfe8','jet black':'#0a0a0a','rose gold':'#f4c2b8','natural titanium':'#c8c3bb','desert titanium':'#d6bfa3','black titanium':'#3f3f46','white titanium':'#f4f4f5','teal':'#5eead4','ultramarine':'#6366f1','indigo':'#4f46e5','graphite':'#4b5563','coral':'#fb7185','burgundy':'#7f1d3a','glacier':'#dbeafe','navy':'#1e3a5f','cream':'#f5efe0','beige':'#e7dcc8','brown':'#8b5e3c','mint':'#a7f3d0','cyan':'#67e8f9','magenta':'#e879f9','violet':'#a78bfa','plum':'#7e3a6b','wine':'#722f37','maroon':'#7f1d1d','olive':'#708238','sand':'#e2cfa5','champagne':'#f1e3c6','copper':'#c46b3c','bronze':'#a97142','ocean':'#1e6091','forest':'#2f5d3a','stone':'#a8a29e','charcoal':'#36454f','ivory':'#fffff0','peach':'#fdba8c','lilac':'#c8a2c8','turquoise':'#40e0d0','titanium':'#a1a1aa','grey':'#9ca3af','gray':'#9ca3af'};
   const MON=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
   const esc=function(v){return String(v??'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c];});};
   const qtyText=function(q){return Number(q||0).toLocaleString('id-ID',{maximumFractionDigits:0});};
@@ -1875,8 +1875,10 @@ data-focus="{{ focus }}" data-bp="" data-dealer="{{ dealer }}" data-salesman="{{
   function hex(name){
     const n=String(name||'').toLowerCase();
     if(HEX[n]) return HEX[n];
-    const last=n.split(/[\s/]+/).filter(Boolean).pop();
-    return HEX[last]||'#d4d4d8';
+    // Warna baru: cocokkan per kata, mulai dari kata terakhir (mis. "Deep Red" -> red).
+    const words=n.split(/[\s/]+/).filter(function(w){return w&&w!=='demo';}).reverse();
+    for(const w of words){if(HEX[w])return HEX[w];}
+    return '#d4d4d8';
   }
   const dot=function(name){return '<i class="td-dot" style="background:'+hex(name)+'"></i>';};
 
@@ -1976,11 +1978,11 @@ data-focus="{{ focus }}" data-bp="" data-dealer="{{ dealer }}" data-salesman="{{
     const k=pop.key;
     const rows=pop.rows.slice().sort(function(a,b){
       if(k==='qty'||k==='value') return ((a[k]||0)-(b[k]||0))*pop.dir||a.dealer.localeCompare(b.dealer);
-      if(k==='date') return String(a.dates[a.dates.length-1]||'').localeCompare(String(b.dates[b.dates.length-1]||''))*pop.dir;
+      if(k==='date') return String(a.dates[a.dates.length-1]||'').localeCompare(String(b.dates[b.dates.length-1]||''))*pop.dir||(b.qty-a.qty);
       return String(a[k]||'').localeCompare(String(b[k]||''))*pop.dir;
     });
     mbody.innerHTML=rows.map(function(r){
-      return '<tr><td><strong>'+esc(r.dealer)+'</strong><span class="td-bp">BP '+esc(r.bp)+'</span></td><td>'+esc(r.salesman)+'</td><td>'+esc(r.depo)+'</td><td>'+(r.colour?'<span class="td-name">'+dot(r.colour)+esc(r.colour)+'</span>':'—')+'</td><td class="center">'+qtyText(r.qty)+'</td><td class="number">'+DMD.rpFull(r.value)+'</td><td>'+esc(r.dates.map(tgl).join(', ')||'—')+'</td></tr>';
+      return '<tr><td><strong>'+esc(r.dealer)+'</strong><span class="td-bp">BP '+esc(r.bp)+'</span></td><td>'+esc(r.salesman)+'</td><td>'+esc(r.depo)+'</td><td>'+(r.colour?'<span class="td-name">'+dot(r.colour)+esc(r.colour)+'</span>':'—')+'</td><td>'+qtyText(r.qty)+'</td><td>'+DMD.rpFull(r.value)+'</td><td>'+esc(r.dates.map(tgl).join(', ')||'—')+'</td></tr>';
     }).join('')||'<tr><td colspan="7" class="empty">Belum ada dealer.</td></tr>';
     modal.querySelectorAll('.td-psort').forEach(function(b){
       const on=b.dataset.key===pop.key;
@@ -1992,7 +1994,7 @@ data-focus="{{ focus }}" data-bp="" data-dealer="{{ dealer }}" data-salesman="{{
   function openType(name){
     const t=state.types.find(function(x){return x.type===name;});
     if(!t) return;
-    pop.rows=t.dealers;pop.type=t;pop.key='qty';pop.dir=-1;
+    pop.rows=t.dealers;pop.type=t;pop.key='date';pop.dir=-1;
     document.getElementById('typeDealerTitle').textContent=t.type;
     document.getElementById('typeDealerSub').textContent=salesmanLabel(state.loadedFor||'__ALL__')+' · '+t.dealer_count+' dealer · '+qtyText(t.qty)+' unit · '+DMD.rpShort(t.value);
     renderPopup();
