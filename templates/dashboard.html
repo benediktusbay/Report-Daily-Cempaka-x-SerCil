@@ -2,7 +2,11 @@
 
 {% block title %}Dashboard · Daily Monitoring{% endblock %}
 
-{% block header_tools %}{% endblock %}
+{% block header_tools %}
+<div class="header-tools">
+  <button type="button" class="header-tool" id="periodTool" aria-label="Buka atau tutup filter periode" aria-controls="dashboardFilters" aria-expanded="false"><span id="periodToolLabel" data-month="{{ month }}">{{ month }}</span><span aria-hidden="true">▾</span></button>
+</div>
+{% endblock %}
 
 {% block head %}
 <style>
@@ -896,7 +900,8 @@ button:focus-visible,a:focus-visible,[role="button"]:focus-visible,select:focus-
   .td-desktop{display:none}.td-mobile{display:block}
 }
 /* ===== Redesign Dashboard (Des 2026): toolbar, tabel Target / Ach, Peluang Dealer ===== */
-.filters.nd-toolbar{display:block!important;padding:10px 14px;margin-bottom:16px;background:#fff;border:1px solid #E4E4E7;border-radius:16px;box-shadow:none;position:sticky;top:0;z-index:30}
+.filters.nd-toolbar{padding:10px 14px;margin-bottom:14px;background:#fff;border:1px solid #E4E4E7;border-radius:16px;box-shadow:none}
+.nd-freshness{font-size:12px;color:#71717A;margin:0 0 10px}
 .nd-toolbar .filter-form{align-items:center;gap:10px 14px}
 .nd-toolbar .field{display:flex;align-items:center;gap:6px}
 .nd-toolbar .field label{margin:0;font-size:11.5px;font-weight:600;color:#71717A}
@@ -954,9 +959,13 @@ button:focus-visible,a:focus-visible,[role="button"]:focus-visible,select:focus-
 .nd-cat-table td b{font-weight:600}
 .nd-cat .rd-alert{margin-top:10px}
 .nd-depo{margin-top:18px}
+.nd-depo-name{font-weight:700}
+.nd-depo-name:hover{text-decoration:underline;text-underline-offset:3px}
 .nd-depo-table .nd-ta-cell{min-width:260px}
 .nd-click-row{cursor:pointer}
 .nd-gap-note{font-size:12px;font-weight:600}
+.nd-tg-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;width:100%}
+.nd-tg-row .nd-sort{margin-left:auto}
 .nd-sort{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:#71717A}
 .nd-sort button,.nd-chipset button{border:1px solid #E4E4E7;background:#fff;color:#0A0A0A;border-radius:999px;padding:6px 12px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;min-height:32px}
 .nd-sort button[aria-pressed=true],.nd-chipset button[aria-pressed=true]{background:#0A0A0A;border-color:#0A0A0A;color:#fff}
@@ -978,6 +987,7 @@ button:focus-visible,a:focus-visible,[role="button"]:focus-visible,select:focus-
 .nd-sales-table .hybrid-proj-btn{font-size:12px}
 .nd-num-btn{border:0;background:transparent;padding:2px 0;font:inherit;font-weight:700;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
 .nd-heat-pair{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
+.nd-potensi .dealer-actions{grid-template-columns:repeat(2,minmax(0,1fr))!important;margin:0 0 22px!important}
 .nd-opp{margin:22px 0 24px;padding:14px 16px 8px;border-radius:16px}
 .nd-opp-head h2{margin:0;font-size:16px}
 .nd-opp-tabs{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 4px}
@@ -1000,6 +1010,7 @@ button:focus-visible,a:focus-visible,[role="button"]:focus-visible,select:focus-
 .nd-chipset{display:flex;gap:6px;flex-wrap:wrap}
 @media (max-width:1100px){
   .nd-heat-pair{grid-template-columns:1fr!important}
+  .nd-potensi .dealer-actions{grid-template-columns:1fr!important}
   .nd-row-top{grid-template-columns:1fr}
 }
 @media (max-width:768px){
@@ -1230,6 +1241,7 @@ data-focus="{{ focus }}" data-bp="" data-dealer="{{ dealer }}" data-salesman="{{
 {% macro rd_growth(g, label='vs bln lalu') -%}
 {% if g is not none %}<span class="rd-chip {{ 'ok' if g >= 0 else 'bad' }}">{{ '+' if g >= 0 else '' }}{{ g|percent_id }}% {{ label }}</span>{% endif %}
 {%- endmacro %}
+<div class="nd-freshness">{% if latest_in_scope %}Data s/d {{ latest_in_scope|date_id }}{% endif %}{% if last_upload_at is defined and last_upload_at %} · upload terakhir {{ last_upload_at }}{% endif %}</div>
 <div class="achievement-layout">
 <div class="rd-row rd-row-top nd-row-top">
   {#- Kartu Achievement: grafik MTD vs bulan lalu dengan angka Achievement di dalamnya; merah bila di bawah Time Gone -#}
@@ -1288,43 +1300,37 @@ data-focus="{{ focus }}" data-bp="" data-dealer="{{ dealer }}" data-salesman="{{
       <div><span class="nd-k">Est Closing</span><b>{% if ps.est_closing is not none %}{{ ps.est_closing|rupiah_short }}{% else %}—{% endif %}</b>{% if ps.est_closing_pct is not none %}<small class="{{ 'rd-ok' if ps.est_closing_pct >= 100 else 'rd-bad' }}">{{ ps.est_closing_pct|percent_id }}%</small>{% endif %}</div>
       <div><span class="nd-k">Target Daily</span><b>{% if ps.target_daily is not none %}{{ ps.target_daily|rupiah_short }}{% else %}—{% endif %}</b><small>per hari kerja</small></div>
       <div><span class="nd-k">Gap Target</span><b>{% if rd_has_target %}{{ [cards.sales_target - cards.sales, 0]|max|rupiah_short }}{% else %}—{% endif %}</b><small>sisa target</small></div>
-      <div><span class="nd-k">Time Gone</span><b>{{ timegone_pct|percent_id }}%</b><small>{{ working_days_elapsed }} dari {{ working_days_total }} hari kerja</small></div>
+      <div><span class="nd-k">Sisa hari kerja</span><b>{{ rd_remaining_days if rd_remaining_days > 0 else 0 }} hari</b><small>Time Gone {{ timegone_pct|percent_id }}%</small></div>
     </div>
   </div>
 
-  {#- Kartu Per kategori: Target / Achievement, bar + garis Time Gone, gap, Target Daily, Est Closing -#}
+  {#- Kartu Per kategori: bar pencapaian + garis Time Gone, rincian target/daily/est dan gap vs Time Gone -#}
   {% set ns_worst = namespace(label='', gap=0, est=none) %}
-  <div class="card rd-card rd-cat nd-cat">
+  <div class="card rd-card rd-cat">
     <div class="rd-head"><span class="rd-title">Per kategori</span><span class="rd-pill rd-pill-static"><i class="rd-tg-mark"></i> = Time Gone {{ timegone_pct|percent_id }}%</span></div>
-    <div class="nd-scroll">
-    <table class="nd-table nd-cat-table">
-      <thead><tr><th>Kategori</th><th>Target / Ach</th><th>Gap vs TG<span class="nd-sub">vs bln lalu</span></th><th>Target Daily<span class="nd-sub">Est Closing</span></th></tr></thead>
-      <tbody>
-      {% for label, focus, actual, target, growth in [
-          ('Device', 'Device', cards.device, cards.device_target, mtd_growth.device),
-          ('MacBook', 'Macbook', cards.macbook, cards.macbook_target, mtd_growth.macbook),
-          ('ACC', 'ACC', cards.acc, cards.acc_target, mtd_growth.acc)] %}
-      {% set pct = (actual * 100 / target) if target else none %}
-      {% set gap = (actual - target * timegone_pct / 100) if target else none %}
-      {% set daily = ([target - actual, 0]|max / rd_remaining_days) if (target and rd_remaining_days > 0) else none %}
-      {% set closing_pct = (actual * 100 / timegone_pct * 100 / target) if (target and timegone_pct > 0) else none %}
-      {% if gap is not none and gap < ns_worst.gap %}{% set ns_worst.label = label %}{% set ns_worst.gap = gap %}{% set ns_worst.est = closing_pct %}{% endif %}
-      <tr>
-        <td><button type="button" class="nd-link kpi-card-exact" {{ rd_data(focus, label, cards.device_target, cards.device, cards.macbook_target if focus != 'Device' else 0, cards.macbook if focus != 'Device' else 0, cards.acc_target if focus == 'ACC' else 0, cards.acc if focus == 'ACC' else 0) }}><i class="rd-dot {{ {'Device':'dev','Macbook':'mac','ACC':'acc'}[focus] }}"></i>{{ label }}</button></td>
-        <td class="nd-ta-cell">
-          <span class="nd-ta-line"><span>{% if target %}<span class="nd-t">{{ target|rupiah_short }} /</span> {% endif %}<b>{{ actual|rupiah_short }}</b></span>{% if pct is not none %}<b class="{{ 'rd-bad' if pct < timegone_pct else 'rd-ok' }}">{{ pct|percent_id }}%</b>{% endif %}</span>
-          <span class="rd-bar rd-bar-thin nd-bar"><span class="rd-bar-fill" style="width:{{ [[pct or 0, 0]|max, 100]|min }}%;background:{{ {'Device':'#A3E635','Macbook':'#3B82F6','ACC':'#A855F7'}[focus] }}"></span>{{ tg_hit(target, actual) }}</span>
-        </td>
-        <td><b class="{% if gap is not none %}{{ 'rd-bad' if gap < 0 else 'rd-ok' }}{% endif %}">{% if gap is not none %}{{ '+' if gap >= 0 else '' }}{{ gap|rupiah_short }}{% else %}—{% endif %}</b><span class="nd-sub {% if growth is not none %}{{ 'rd-ok' if growth >= 0 else 'rd-bad' }}{% endif %}">{% if growth is not none %}{{ '↑' if growth >= 0 else '↓' }}{{ (growth|abs)|percent_id }}%{% else %}—{% endif %}</span></td>
-        <td><b>{% if daily is not none %}{{ daily|rupiah_short }}{% else %}—{% endif %}</b><span class="nd-sub">{% if closing_pct is not none %}Est {{ closing_pct|percent_id }}%{% else %}—{% endif %}</span></td>
-      </tr>
-      {% endfor %}
-      </tbody>
-    </table>
-    </div>
+    {% for label, focus, actual, target, growth in [
+        ('Device', 'Device', cards.device, cards.device_target, mtd_growth.device),
+        ('MacBook', 'Macbook', cards.macbook, cards.macbook_target, mtd_growth.macbook),
+        ('ACC', 'ACC', cards.acc, cards.acc_target, mtd_growth.acc)] %}
+    {% set pct = (actual * 100 / target) if target else none %}
+    {% set gap = (actual - target * timegone_pct / 100) if target else none %}
+    {% set daily = ([target - actual, 0]|max / rd_remaining_days) if (target and rd_remaining_days > 0) else none %}
+    {% set closing_pct = (actual * 100 / timegone_pct * 100 / target) if (target and timegone_pct > 0) else none %}
+    {% if gap is not none and gap < ns_worst.gap %}{% set ns_worst.label = label %}{% set ns_worst.gap = gap %}{% set ns_worst.est = closing_pct %}{% endif %}
+    <button type="button" class="rd-catrow kpi-card-exact" {{ rd_data(focus, label, cards.device_target, cards.device, cards.macbook_target if focus != 'Device' else 0, cards.macbook if focus != 'Device' else 0, cards.acc_target if focus == 'ACC' else 0, cards.acc if focus == 'ACC' else 0) }}>
+      <span class="rd-catline"><span class="rd-catname"><i class="rd-dot {{ {'Device':'dev','Macbook':'mac','ACC':'acc'}[focus] }}"></i>{{ label }}</span><span class="rd-catval"><b class="{{ 'rd-bad' if (pct is not none and pct < timegone_pct) else '' }}">{{ actual|rupiah_short }}</b>{% if pct is not none %}<span class="rd-chip {{ 'bad' if pct < timegone_pct else 'ok' }}">{{ pct|percent_id }}%</span>{% endif %}</span></span>
+      <span class="rd-bar rd-bar-thin"><span class="rd-bar-fill" style="width:{{ [[pct or 0, 0]|max, 100]|min }}%;background:{{ {'Device':'#A3E635','Macbook':'#3B82F6','ACC':'#A855F7'}[focus] }}"></span>{{ tg_hit(target, actual) }}</span>
+      <span class="rd-catmeta"><span>{% if target %}target {{ target|rupiah_short }}{% if daily is not none %} · Target Daily {{ daily|rupiah_short }}{% endif %}{% if closing_pct is not none %} · Est Closing {{ closing_pct|percent_id }}%{% endif %}{% else %}target belum ada{% endif %}{% if growth is not none %} · {{ '↑' if growth >= 0 else '↓' }}{{ (growth|abs)|percent_id }}%{% endif %}</span>{% if gap is not none %}<b class="{{ 'rd-bad' if gap < 0 else 'rd-ok' }}">{{ '+' if gap >= 0 else '' }}{{ gap|rupiah_short }}</b>{% endif %}</span>
+    </button>
+    {% endfor %}
     {% if ns_worst.label %}
     <div class="rd-alert"><b>{{ ns_worst.label }}</b> kurang {{ (0 - ns_worst.gap)|rupiah_short }} dari Time Gone{% if ns_worst.est is not none %} (Est Closing {{ ns_worst.est|percent_id }}%){% endif %}.</div>
     {% endif %}
+    <div class="rd-tg">
+      <div class="rd-tg-head"><span>Time Gone · hari kerja {{ working_days_elapsed }} dari {{ working_days_total }}</span><strong>{{ timegone_pct|percent_id }}%</strong></div>
+      <div class="rd-tg-track"><span style="width:{{ [timegone_pct, 100]|min }}%"></span></div>
+      <div class="rd-tg-foot">{{ rd_remaining_days if rd_remaining_days > 0 else 0 }} hari kerja tersisa{% if latest_in_scope %} · billing s/d {{ latest_in_scope|date_id }}{% endif %}</div>
+    </div>
   </div>
 </div>
 
@@ -1351,13 +1357,13 @@ data-focus="{{ focus }}" data-bp="" data-dealer="{{ dealer }}" data-salesman="{{
   {% set t_pct = cards.sales_pct if cards.sales_target else none %}
   <div class="nd-scroll">
   <table class="nd-table nd-depo-table">
-    <thead><tr><th>Depo</th><th>Target / Ach</th><th>Device</th><th>MacBook</th><th>ACC</th><th>BO</th><th>QVO</th><th>Est Closing</th><th>vs bln lalu</th><th><span class="sr-only">Detail</span></th></tr></thead>
+    <thead><tr><th>Depo</th><th>Target / Ach</th><th>Device</th><th>MacBook</th><th>ACC</th><th>BO</th><th>QVO</th><th>Est Closing</th><th>vs bln lalu</th><th>Target Daily</th></tr></thead>
     <tbody>
     {% for r in depo_achievement %}
     {% set has_pct = r.sales_pct is not none and r.sales_target %}
     {% set under = has_pct and r.sales_pct < timegone_pct %}
     <tr class="nd-click-row" onclick="if(!event.target.closest('button,.rd-tg-hit'))document.getElementById('dpa-dialog-{{ loop.index }}').showModal()">
-      <th scope="row">{{ r.label }}</th>
+      <th scope="row"><button type="button" class="nd-link nd-depo-name" aria-haspopup="dialog" onclick="document.getElementById('dpa-dialog-{{ loop.index }}').showModal()">{{ r.label }}</button></th>
       <td class="nd-ta-cell">
         <span class="nd-ta-line"><span>{% if r.sales_target %}<span class="nd-t">{{ r.sales_target|rupiah_short }} /</span> {% endif %}<b>{{ r.sales|rupiah_short }}</b></span>{% if has_pct %}<b class="{{ 'rd-bad' if under else 'rd-ok' }}">{{ pct_text(r.sales_pct) }}</b>{% endif %}</span>
         <span class="rd-bar rd-bar-thin nd-bar"><span class="rd-bar-fill" style="width:{{ bar_w(r.sales_pct) }}%;background:{{ '#F87171' if under else '#84CC16' }}"></span>{{ tg_hit(r.sales_target, r.sales) }}</span>
@@ -1370,14 +1376,14 @@ data-focus="{{ focus }}" data-bp="" data-dealer="{{ dealer }}" data-salesman="{{
       <td class="{% if r.qvo_target %}{{ 'rd-ok' if r.qvo >= r.qvo_target else 'rd-bad' }}{% endif %}">{{ r.qvo }}{% if r.qvo_target %}<span class="nd-of">/{{ r.qvo_target }}</span>{% endif %}</td>
       <td class="{% if r.projection.est_closing_pct is not none %}{{ 'rd-ok' if r.projection.est_closing_pct >= 100 else '' }}{% endif %}">{{ pct_text(r.projection.est_closing_pct) }}</td>
       <td>{% if r.mtd_growth is not none %}<span class="{{ 'rd-ok' if r.mtd_growth >= 0 else 'rd-bad' }}">{{ '↑ +' if r.mtd_growth >= 0 else '↓ ' }}{{ r.mtd_growth|percent_id }}%</span><span class="nd-sub">{{ r.prev_sales|rupiah_short }}</span>{% else %}<span class="rd-muted">—</span>{% endif %}</td>
-      <td><button type="button" class="nd-link nd-link-blue" aria-haspopup="dialog" onclick="document.getElementById('dpa-dialog-{{ loop.index }}').showModal()">Detail</button></td>
+      <td>{% if r.projection.target_daily is not none %}{{ r.projection.target_daily|rupiah_short }}{% else %}—{% endif %}</td>
     </tr>
     {% endfor %}
     </tbody>
     <tfoot>
     <tr>
       <th scope="row">Total</th>
-      <td class="nd-ta-cell"><span class="nd-ta-line"><span>{% if cards.sales_target %}<span class="nd-t">{{ cards.sales_target|rupiah_short }} /</span> {% endif %}<b>{{ cards.sales|rupiah_short }}</b></span>{% if t_pct is not none %}<b class="{{ 'rd-bad' if t_pct < timegone_pct else 'rd-ok' }}">{{ pct_text(t_pct) }}</b>{% endif %}</span></td>
+      <td class="nd-ta-cell"><span class="nd-ta-line"><span>{% if cards.sales_target %}<span class="nd-t">{{ cards.sales_target|rupiah_short }} /</span> {% endif %}<b>{{ cards.sales|rupiah_short }}</b></span>{% if t_pct is not none %}<b class="{{ 'rd-bad' if t_pct < timegone_pct else 'rd-ok' }}">{{ pct_text(t_pct) }}</b>{% endif %}</span><span class="nd-sub">Gap <b class="{{ gap_cls(total_gap) }}">{{ gap_short(total_gap) }}</b></span></td>
       {% for actual, target in [(cards.device, cards.device_target), (cards.macbook, cards.macbook_target), (cards.acc, cards.acc_target)] %}
       {% set c_pct = (actual * 100 / target) if target else none %}
       <td class="{% if c_pct is not none %}{{ 'rd-bad' if c_pct < timegone_pct else 'rd-ok' }}{% endif %}">{{ pct_text(c_pct) }}</td>
@@ -1386,7 +1392,7 @@ data-focus="{{ focus }}" data-bp="" data-dealer="{{ dealer }}" data-salesman="{{
       <td class="{% if t_qvo_tg %}{{ 'rd-ok' if t_qvo >= t_qvo_tg else 'rd-bad' }}{% endif %}">{{ t_qvo }}{% if t_qvo_tg %}<span class="nd-of">/{{ t_qvo_tg }}</span>{% endif %}</td>
       <td>{{ pct_text(projection_summary.est_closing_pct) }}</td>
       <td>{% if mtd_growth.sales is not none %}<span class="{{ 'rd-ok' if mtd_growth.sales >= 0 else 'rd-bad' }}">{{ '↑ +' if mtd_growth.sales >= 0 else '↓ ' }}{{ mtd_growth.sales|percent_id }}%</span><span class="nd-sub">{{ previous_mtd.sales|rupiah_short }}</span>{% else %}—{% endif %}</td>
-      <td><span class="nd-gap-note">Gap <b class="{{ gap_cls(total_gap) }}">{{ gap_short(total_gap) }}</b></span></td>
+      <td>{% if projection_summary.target_daily is not none %}{{ projection_summary.target_daily|rupiah_short }}{% else %}—{% endif %}</td>
     </tr>
     </tfoot>
   </table>
@@ -1453,8 +1459,8 @@ data-focus="{{ focus }}" data-bp="" data-dealer="{{ dealer }}" data-salesman="{{
   <div class="section-title">
     <div class="mobile-only mobile-section-head"><h2>Sales Achievement</h2>{% if latest_in_scope %}<span class="mobile-through-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M8 3v4M16 3v4M3 10h18"></path></svg>s/d {{ latest_in_scope|date_id }}</span>{% endif %}</div>
     <h2 class="desktop-table">Sales Achievement</h2>
-    <div class="timegone-box">Time Gone {{ timegone_pct|percent_id }}% · hari kerja {{ working_days_elapsed }} dari {{ working_days_total }}{% if latest_in_scope %} · billing s/d {{ latest_in_scope|date_id }}{% endif %}</div>
-    <div class="nd-sort desktop-table" role="group" aria-label="Urutkan salesman">Urutkan <button type="button" data-nd-sort="low" aria-pressed="true">Ach terendah</button><button type="button" data-nd-sort="high" aria-pressed="false">Ach tertinggi</button><button type="button" data-nd-sort="gap" aria-pressed="false">Gap terbesar</button><button type="button" data-nd-sort="ec" aria-pressed="false">Est Closing terendah</button></div>
+    <div class="nd-tg-row"><div class="timegone-box">Time Gone {{ timegone_pct|percent_id }}% · hari kerja {{ working_days_elapsed }} dari {{ working_days_total }}{% if latest_in_scope %} · billing s/d {{ latest_in_scope|date_id }}{% endif %}</div>
+    <div class="nd-sort desktop-table" role="group" aria-label="Urutkan salesman">Urutkan <button type="button" data-nd-sort="low" aria-pressed="true">Ach terendah</button><button type="button" data-nd-sort="high" aria-pressed="false">Ach tertinggi</button><button type="button" data-nd-sort="gap" aria-pressed="false">Gap terbesar</button><button type="button" data-nd-sort="ec" aria-pressed="false">Est Closing terendah</button></div></div>
   </div>
 
   <div class="mobile-only">
@@ -1774,14 +1780,10 @@ data-focus="{{ focus }}" data-bp="" data-dealer="{{ dealer }}" data-salesman="{{
 </div>
 
 {% macro no_purchase_row(d) %}<div class="dealer-action-row" data-no-purchase-card-row data-salesman="{{ d.salesman|e }}" data-depo="{{ d.depo|e }}"><span><b>{{ d.dealer }}</b><small>{{ d.bp }} · {{ d.depo }}</small></span><span>{{ d.salesman }}</span><strong>{{ d.target|rupiah }}</strong></div>{% endmacro %}
-<section class="card nd-opp" id="ndOpp">
-  <div class="nd-opp-head"><h2>Peluang Dealer <span class="rd-muted">· perlu ditindaklanjuti</span></h2></div>
-  <div class="nd-opp-tabs" role="tablist" aria-label="Peluang dealer">
-    <button type="button" role="tab" class="nd-opp-tab" data-opp="noPurchaseCard" aria-selected="false"><span>Belum Belanja</span><b class="rd-bad" data-mirror="noPurchaseCount">{{ dealer_no_purchase|length }}</b><small>dealer · {{ no_purchase_target_total|rupiah }} target</small></button>
-    <button type="button" role="tab" class="nd-opp-tab" data-opp="qvoPotentialCard" aria-selected="true"><span>Potensi QVO</span><b class="nd-blue" data-mirror="qvoPotentialCount">{{ qvo_potential|length }}</b><small>dealer belum QVO</small></button>
-  </div>
+<div class="section nd-potensi">
+  <div class="section-title"><h2>Potensi</h2></div>
 <div class="dealer-actions">
-  <div class="card dealer-action-card nd-hide" id="noPurchaseCard">
+  <div class="card dealer-action-card" id="noPurchaseCard">
     <div class="dealer-action-header"><h3>Dealer Belum Belanja</h3><div class="dealer-count-badge no-purchase" id="noPurchaseBadge" aria-label="{{ dealer_no_purchase|length }} dealer belum belanja"><span class="dealer-count-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1"></circle><circle cx="19" cy="20" r="1"></circle><path d="M3 4h2l2.6 10.4a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 2-1.6L21 8H7"></path></svg></span><span class="dealer-count-copy"><strong id="noPurchaseCount">{{ dealer_no_purchase|length }}</strong><span>Dealer</span></span></div></div>
     <div class="no-purchase-target-total" id="noPurchaseTargetTotal">{{ dealer_no_purchase|length }} Dealer · {{ no_purchase_target_total|rupiah }} Target Belum Tergarap</div>
     <div class="dealer-action-row dealer-action-head"><span>Dealer</span><span>Salesman</span><span>Target</span></div>
@@ -1808,7 +1810,7 @@ data-focus="{{ focus }}" data-bp="" data-dealer="{{ dealer }}" data-salesman="{{
     <div class="qvo-card-footer"><span class="dealer-card-count" id="qvoPotentialFooter">Menampilkan {{ 3 if qvo_potential|length > 3 else qvo_potential|length }} dari {{ qvo_potential|length }} dealer</span><a class="qvo-analysis-link" id="qvoAnalysisLink" href="{{ url_for('qvo_analysis', month=month, depo=depo_filters, salesman=salesman_filters, qvo_basis=qvo_basis) }}">Lihat analisis</a></div>
   </div>
 </div>
-</section>
+</div>
 <script>
 (function(){
   const tabs=document.querySelectorAll('.nd-opp-tab');

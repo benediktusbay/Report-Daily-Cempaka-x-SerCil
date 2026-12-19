@@ -315,6 +315,16 @@
     .flash.warning { background:#FEF3C7; color:#92400E; }
     .flash.danger, .flash.error { background:#FEE2E2; color:#B91C1C; }
     @media (max-width: 900px) { .navigation-bar { border-radius:22px; } .navlinks { border-radius:999px; } }
+    /* Header lebih padat (Des 2026) */
+    .topbar { margin-top:10px; min-height:0; gap:8px 18px; }
+    .brand-logo { width:36px; height:36px; flex-basis:36px; }
+    .brand-title { font-size:20px; }
+    .navigation-bar { padding:4px; }
+    .navlinks a, .nav-group-btn { padding:7px 12px; font-size:13px; }
+    .header-tool { min-height:34px; font-size:13px; padding:0 12px; }
+    .logout { padding:6px 12px; }
+    .page { margin-top:14px; }
+    @media (max-width: 620px) { .brand-title { font-size:18px; } .navlinks a, .nav-group-btn { padding:7px 10px; font-size:12px; } }
   </style>
 
   {% block head %}{% endblock %}
