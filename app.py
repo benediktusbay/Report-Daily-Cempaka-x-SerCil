@@ -3163,6 +3163,46 @@ def _dealer_rows_for_tab(rows, tab):
     return [d for d in rows if d['salesman'] == tab]
 
 
+def _last_upload_label():
+    """Jam upload Billing Detail terakhir (WIB) untuk label di toolbar dashboard. Hanya membaca UploadLog."""
+    try:
+        last = db.session.query(db.func.max(UploadLog.uploaded_at)).filter(
+            UploadLog.upload_mode == 'routine').scalar()
+    except Exception:
+        return ''
+    if not last:
+        return ''
+    if last.tzinfo is None:
+        last = last.replace(tzinfo=dt.timezone.utc)
+    local = last.astimezone(ZoneInfo('Asia/Jakarta'))
+    return f"{local.day} {['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'][local.month - 1]} {local:%H.%M}"
+
+
+def _dealer_rows_filtered(rows, args):
+    """Cari / filter depo / urutkan Dealer Achievement Detail (desktop) dari baris yang sudah dihitung."""
+    q = (args.get('dd_q') or '').strip().lower()
+    depo = (args.get('dd_depo') or '').strip()
+    sort = (args.get('dd_sort') or '').strip()
+    out = rows
+    if q:
+        out = [d for d in out if q in str(d.get('dealer', '')).lower() or q in str(d.get('bp', '')).lower()]
+    if depo:
+        out = [d for d in out if str(d.get('depo', '')) == depo]
+
+    def target(d):
+        return float(d.get('device_target') or 0) + float(d.get('macbook_target') or 0) + float(d.get('acc_target') or 0)
+
+    if sort == 'total':
+        out = sorted(out, key=lambda d: (-float(d.get('total') or 0), d.get('dealer', '')))
+    elif sort == 'ach':
+        out = sorted(out, key=lambda d: (-(float(d.get('total') or 0) / target(d)) if target(d) else 1, d.get('dealer', '')))
+    elif sort == 'gap':
+        out = sorted(out, key=lambda d: (-(target(d) - float(d.get('total') or 0)) if target(d) else 1, d.get('dealer', '')))
+    elif sort == 'sku':
+        out = sorted(out, key=lambda d: (-int(d.get('sku') or 0), -float(d.get('total') or 0)))
+    return out
+
+
 @app.route('/')
 def dashboard():
     context = _dashboard_context()
@@ -3177,6 +3217,7 @@ def dashboard():
         dealer_mobile_salesman=mobile_salesman,
         dealer_mobile_rows=mobile_rows[:DEALER_PAGE_SIZE],
         dealer_mobile_total=len(mobile_rows),
+        last_upload_at=_last_upload_label(),
     )
     return render_template('dashboard.html', **context)
 
@@ -3198,6 +3239,10 @@ def dashboard_dealers():
     if request.args.get('format') == 'data':
         # Dipakai fitur Download JPG: seluruh dealer untuk salesman terpilih.
         return jsonify(token=token, total=total, rows=selected)
+
+    if request.args.get('view') != 'mobile':
+        selected = _dealer_rows_filtered(selected, request.args)
+        total = len(selected)
 
     try:
         offset = max(0, int(request.args.get('offset', 0)))
